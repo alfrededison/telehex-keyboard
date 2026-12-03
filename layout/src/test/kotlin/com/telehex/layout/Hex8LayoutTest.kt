@@ -20,13 +20,14 @@ class Hex8LayoutTest {
         }
         assertEquals(KeyCode.SHIFT, l[3, 0])
         assertEquals("zxcvbnm".map { "$it" }, l.rows[3].drop(1))
-        // 123 và ⌫ như tổ ong 7 cột; `!` (trùng ký tự vuốt xuống của `.`) thành `:`, ô ⌫ cũ thành `;`
+        // 123 và ⌫ như tổ ong 7 cột; ô ⌫ cũ thành `:` (vuốt xuống ra `;`), `!` giữ chỗ
         assertEquals(KeyCode.NUMBERS, l[1, 0])
         assertEquals(KeyCode.BACKSPACE, l[0, 7])
-        assertEquals(":", l[1, 7])
-        assertEquals(";", l[2, 7])
-        for (p in listOf("?", "'", ":", ";")) assertTrue(p, l.find(p) != null)
-        assertNull(l.find("!"))
+        assertEquals("!", l[1, 7])
+        assertEquals(":", l[2, 7])
+        assertEquals(";", KeyLayers.HEX8_SWIPE[2, 7])
+        for (p in listOf("?", "'", "!", ":")) assertTrue(p, l.find(p) != null)
+        assertNull(l.find(";"))
     }
 
     @Test
@@ -45,8 +46,10 @@ class Hex8LayoutTest {
         assertEquals("1", s[0, 0]) // q
         assertEquals("\"", s[0, 6]) // '
         assertEquals("@", s[3, 1]) // z
-        assertEquals("", s[1, 7]) // :
-        assertEquals("", s[2, 7]) // ;
+        assertEquals("", s[1, 7]) // !
+        assertEquals(";", s[2, 7]) // :
+        assertEquals("", s[4, 1]) // , (`?` đã là phím riêng)
+        assertEquals("", s[4, 5]) // . (`!` đã là phím riêng)
     }
 
     @Test

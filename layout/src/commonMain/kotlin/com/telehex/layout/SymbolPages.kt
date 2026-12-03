@@ -66,7 +66,7 @@ object SymbolPages {
 
     /**
      * Hai trang của tổ ong 8 cột: ô chữ hàng Q, W, A cùng ký tự với [DEFAULT]; hàng Z dịch phải theo chữ. Phím 1/2 ở ô ⇧
-     * như bố cục truyền thống. Thêm chỗ nên `;` `%` `=` về trang 1 (ô `'`, `:`, `;`) và `…` ở ô `?` (trang 1 đã có `?` ở ô
+     * như bố cục truyền thống. Thêm chỗ nên `;` `%` `=` về trang 1 (ô `'`, `!`, `:`) và `…` ở ô `?` (trang 1 đã có `?` ở ô
      * M, ô trống sẽ hiện `?` lần nữa); trang 2 thêm ™ ∆ ¢ ¶ « ». Ô `,` `.` trang 1 và ô `?` trang 2 giữ dấu của lớp chữ.
      */
     val HEX8: List<CellGrid> = listOf(
@@ -92,8 +92,8 @@ object SymbolPages {
 
     /**
      * Hai trang của tổ ong 8 cột có hàng số: hàng số vẫn là số ở trang 1, phím 1/2 ở ô ⇧. Bộ ký tự như [QWERTY_NUM] nhưng
-     * ô `'` `;` `?` để trống (hiện dấu của lớp chữ), nên `~ ^ | …` từ trang 2 lên trang 1 và trang 2 thêm `≈ ← → ↑ ↓` cho
-     * đủ ô; `!` (lớp chữ không còn phím `!`) thay `;`.
+     * ô `'` `:` `?` để trống (hiện dấu của lớp chữ), nên `~ ^ | …` từ trang 2 lên trang 1 và trang 2 thêm `≈ ← → ↑ ↓` cho
+     * đủ ô; `;` thay `:` (đã ở ô `:`) và `!` ở trang 1 vì ô `!` mang `|`.
      */
     val HEX8_NUM: List<CellGrid> = listOf(
         CellGrid(
@@ -101,7 +101,7 @@ object SymbolPages {
                 "1 2 3 4 5 6 7 8 9 0".split(' '),
                 "@ # \$ _ & -".split(' ') + listOf("", ""),
                 listOf("") + "+ ( ) / = % |".split(' '),
-                "* \" : ! \\ ~ ^".split(' ') + listOf(""),
+                "* \" ; ! \\ ~ ^".split(' ') + listOf(""),
                 listOf(P) + "< > [ ] { } …".split(' '),
                 List(8) { "" },
             )

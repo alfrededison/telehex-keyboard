@@ -23,11 +23,12 @@ class KeyPageTest {
     @Test
     fun letterLayerPunctuationKeysAreFunctionKeysWithSwipeHints() {
         val abc = keys(Profile.HEX8, Mode.ABC)
-        for (code in listOf(",", ".", "?", "'", ":", ";")) {
+        for (code in listOf(",", ".", "?", "'", "!", ":")) {
             val k = abc.values.single { it.code == code }
             assertEquals(code, KeyKind.FUNCTION, k.kind)
         }
         assertEquals("\"", abc.values.single { it.code == "'" }.hint)
+        assertEquals(";", abc.values.single { it.code == ":" }.hint)
         // Ô `?` trống ở trang 2 của lớp 123 hiện lại dấu của lớp chữ, giữ kiểu phím dấu câu
         val q = Profile.HEX8.letters.find("?")!!
         assertEquals(KeyKind.FUNCTION, keys(Profile.HEX8, Mode.SYMBOLS, page = 2)[q]!!.kind)

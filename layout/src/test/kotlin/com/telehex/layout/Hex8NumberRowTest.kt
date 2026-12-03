@@ -44,7 +44,7 @@ class Hex8NumberRowTest {
         assertEquals("}", s[2, 6]) // p
         assertEquals("@", s[4, 1]) // z: hàng số không vuốt ra @ # & ( ) nên Z…M giữ như Tổ ong
         assertEquals(")", s[4, 7]) // m
-        assertEquals("?", s[5, 1]) // ,
+        assertEquals("", s[5, 1]) // `,`: `?` đã là phím riêng
     }
 
     @Test

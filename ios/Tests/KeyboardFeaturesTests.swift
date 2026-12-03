@@ -148,11 +148,11 @@ final class KeyboardFeaturesTests: XCTestCase {
         } }
         XCTAssertEqual(Array(hex8.letters[24..<32]),["#shift","z","x","c","v","b","n","m"])
         XCTAssertEqual(hex8.letters[7],"#backspace"); XCTAssertEqual(hex8.letters[8],"#symbols")
-        XCTAssertEqual(hex8.letters[15],":"); XCTAssertEqual(hex8.letters[23],";"); XCTAssertFalse(hex8.letters.contains("!"))
+        XCTAssertEqual(hex8.letters[15],"!"); XCTAssertEqual(hex8.letters[23],":"); XCTAssertEqual(hex8.swipe[23],";"); XCTAssertFalse(hex8.letters.contains(";"))
         // Lục giác giãn dọc: lưới cao bằng tổ ong 7 cột ở cùng bề ngang
         XCTAssertEqual(GridSpec.hex8.hexHeight / GridSpec.hex8.span,GridSpec.hex7.hexHeight / GridSpec.hex7.span,accuracy: 1e-6)
         XCTAssertEqual(hex8.swipe[hex8.letters.firstIndex(of: "'")!],"\"")
-        for code in ["?","'",":",";"] { XCTAssertTrue(KeyboardProfile.swipeUsable(code) && KeyboardProfile.symbolUsable(code)) }
+        for code in ["?","'","!",":"] { XCTAssertTrue(KeyboardProfile.swipeUsable(code) && KeyboardProfile.symbolUsable(code)) }
         XCTAssertEqual(hex8.symbols[0][hex8.letters.firstIndex(of: "#shift")!],"#page")
         // Trang 1 đã có `?` ở ô M: ô `?` mang `…` để không hiện `?` hai lần; trang 2 để trống, hiện `?` của lớp chữ
         XCTAssertEqual(hex8.symbols[0][hex8.letters.firstIndex(of: "?")!],"…")
@@ -179,7 +179,7 @@ final class KeyboardFeaturesTests: XCTestCase {
         for page in num.symbols { for (i,code) in num.letters.enumerated() where KeyboardProfile.isCharCell(code) { XCTAssertFalse(page[i].isEmpty, "ô \(i)") } }
         let values = num.symbols.flatMap { $0 }.filter { !$0.isEmpty && $0 != "#page" }
         XCTAssertEqual(values.count,Set(values).count)
-        for code in ["'",";","?"] { XCTAssertFalse(num.symbols[0].contains(code)) } // ô dấu câu trống hiện dấu đó, không trùng
+        for code in ["'",":","?"] { XCTAssertFalse(num.symbols[0].contains(code)) } // ô dấu câu trống hiện dấu đó, không trùng
         var reconciled = num; reconciled.reconcile(); XCTAssertEqual(reconciled,num)
     }
     func testHexNumberRowLayout() {

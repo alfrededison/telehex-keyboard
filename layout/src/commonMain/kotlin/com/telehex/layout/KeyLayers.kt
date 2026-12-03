@@ -152,8 +152,14 @@ object KeyLayers {
     val QWERTY_NUM_SWIPE: CellGrid =
         CellGrid.fromCodes(LayoutModel.QWERTY_NUM) { (QWERTY_NUM_SWIPE_BY_CODE + ("." to "`"))[it] }
 
-    /** Lớp vuốt xuống của tổ ong 8 cột: chữ và `,` `.` như mặc định, `'` ra `"`; `?` `:` `;` để trống. */
-    val HEX8_SWIPE: CellGrid = CellGrid.fromCodes(LayoutModel.HEX8) { (DEFAULT_SWIPE_BY_CODE + ("'" to "\""))[it] }
+    /**
+     * Vuốt xuống của tổ ong 8 cột theo mã phím: chữ như mặc định, `'` ra `"`, `:` ra `;`. `,` `.` để trống vì `?` `!`
+     * đã là phím riêng; `?` `!` cũng trống.
+     */
+    private val HEX8_SWIPE_BY_CODE = DEFAULT_SWIPE_BY_CODE - "," - "." + ("'" to "\"") + (":" to ";")
+
+    /** Lớp vuốt xuống của tổ ong 8 cột ([HEX8_SWIPE_BY_CODE]). */
+    val HEX8_SWIPE: CellGrid = CellGrid.fromCodes(LayoutModel.HEX8) { HEX8_SWIPE_BY_CODE[it] }
 
     /**
      * Lớp vuốt xuống của tổ ong 8 cột có hàng số: hàng số để trống (như tổ ong có hàng số), Q…P ra ngoặc và ký hiệu như
@@ -163,7 +169,7 @@ object KeyLayers {
     val HEX8_NUM_SWIPE: CellGrid = CellGrid.fromCodes(LayoutModel.HEX8_NUM) { code ->
         if (KeyCode.isDigit(code)) null
         else if (code in "qwertyuiop".map { "$it" }) QWERTY_NUM_SWIPE_BY_CODE[code]
-        else (DEFAULT_SWIPE_BY_CODE + ("'" to "\""))[code]
+        else HEX8_SWIPE_BY_CODE[code]
     }
 
     fun defaultSwipe(spec: GridSpec): CellGrid = when (spec) {

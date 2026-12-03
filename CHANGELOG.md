@@ -4,7 +4,7 @@
 
 - Nút ⚙ (Cài đặt) rời lưới phím lên góc trái thanh gợi ý, cạnh nút clipboard riêng (mở bảng sửa văn bản và clipboard history), để khỏi bấm nhầm khi gõ. Cả Android và iOS.
 - Tổ ong 7 cột (có và không hàng số): 123 vào ô ⚙ cũ, ⌫ vào ô 123 cũ. Ở lớp 123, phím 1/2 nằm ở ô ☺; giữ 123 vẫn mở bàn phím số.
-- Tổ ong 8 cột (có và không hàng số): cũng dời 123 và ⌫ như vậy; phím "!" trùng với vuốt xuống "." thành ":", ô ⌫ cũ thành ";".
+- Tổ ong 8 cột (có và không hàng số): cũng dời 123 và ⌫ như vậy; ô ⌫ cũ thành ":" (vuốt xuống ra ";"), "!" giữ chỗ. Vuốt xuống "," "." không còn ra "?" "!" vì đã là phím riêng.
 - Truyền thống và Có hàng số: bỏ ô ⚙ ở hàng cuối, ↵ rộng gấp đôi. Có hàng số: vuốt xuống "." ra "`" thay cho "!", vì "!" đã ở phím 1 như bàn phím máy tính.
 - Profile riêng tạo từ bản trước được chuyển tự động theo cùng quy tắc, giữ độ lệch chạm đã học; profile hỏng không chuyển được thì thành profile có sẵn cùng kiểu bàn phím.
 

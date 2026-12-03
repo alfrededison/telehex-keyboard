@@ -127,14 +127,14 @@ class LayoutModel(val rows: List<List<String?>>) {
 
         /**
          * Tổ ong 8 cột: lưới [DEFAULT] thêm cột phải. Chữ hàng Q, W, A giữ đúng chỗ; hàng Z nhường ô đầu cho ⇧ nên Z…M
-         * dịch phải một ô (Z nằm giữa A và S như QWERTY). 123 và ⌫ như [DEFAULT]; `'` `:` `;` ở cột thêm của ba hàng trên,
-         * `?` cạnh `.`. Đến 0.8.6: ⚙ ở ô 123, 123 ở ô ⌫, `!` ở ô `:` (trùng ký tự vuốt xuống của `.`), ⌫ ở ô `;`.
+         * dịch phải một ô (Z nằm giữa A và S như QWERTY). 123 và ⌫ như [DEFAULT]; `'` `!` `:` (vuốt xuống ra `;`) ở cột thêm
+         * của ba hàng trên, `?` cạnh `.`. Đến 0.8.6: ⚙ ở ô 123, 123 ở ô ⌫, ⌫ ở ô `:`.
          */
         val HEX8: LayoutModel = LayoutModel(
             listOf(
                 listOf("q", "e", "t", "y", "u", "o", "'", KeyCode.BACKSPACE),
-                listOf(KeyCode.NUMBERS, "w", "r", "g", "h", "i", "p", ":"),
-                listOf("a", "s", "d", "f", "j", "k", "l", ";"),
+                listOf(KeyCode.NUMBERS, "w", "r", "g", "h", "i", "p", "!"),
+                listOf("a", "s", "d", "f", "j", "k", "l", ":"),
                 listOf(KeyCode.SHIFT, "z", "x", "c", "v", "b", "n", "m"),
                 listOf(KeyCode.EMOJI, ",", null, null, null, ".", "?", KeyCode.ENTER),
             )

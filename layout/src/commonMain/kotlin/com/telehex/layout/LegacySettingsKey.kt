@@ -10,7 +10,7 @@ data class RawLayers(
 /**
  * Bỏ phím ⚙ (mã `#set`) khỏi profile lưu đến 0.8.6: ⚙ và clipboard lên thanh gợi ý vì phím ⚙ trong lưới hay bị chạm
  * nhầm. Làm như bố cục có sẵn mới:
- * - Tổ ong: 123 sang ô ⚙, ⌫ sang ô 123 cũ. Tổ ong 8 cột (đã có ⌫): ô ⌫ cũ thành `;`, `!` thành `:`. Lớp 123: giá trị ở ô
+ * - Tổ ong: 123 sang ô ⚙, ⌫ sang ô 123 cũ. Tổ ong 8 cột (đã có ⌫): ô ⌫ cũ thành `:` (vuốt xuống ra `;`). Lớp 123: giá trị ở ô
  *   ⚙ (phím 1/2) sang ô ☺ (7 cột) hay ô ⇧ (8 cột; giá trị cũ của ô ⇧ sang ô `;`).
  * - Truyền thống: bỏ ô ⚙ khỏi hàng cuối, ↵ rộng hai ô ([GridSpec.QWERTY]); ⚙ đã bị kéo khỏi hàng cuối thì đổi chỗ với
  *   phím đầu hàng cuối trước. Giá trị vuốt xuống / 123 của ô bị bỏ sang ô chữ còn trống, hết ô thì bỏ.
@@ -68,11 +68,10 @@ object LegacySettingsKey {
         val backspace = find(letters, KeyCode.BACKSPACE)
         set(settings, KeyCode.NUMBERS)
         if (numbers != null) set(numbers, KeyCode.BACKSPACE)
-        if (backspace != null) {
-            set(backspace, ";")
-            find(letters, "!")?.let { set(it, ":") }
-        }
-        // Phím 1/2 (giá trị ở ô ⚙): 7 cột sang ô ☺, 8 cột sang ô ⇧ (giá trị cũ ở ô ⇧ sang ô `;` vừa có)
+        if (backspace != null) set(backspace, ":")
+        val swipe = if (backspace == null || !sameShape(l.swipe, l.letters) || l.swipe[backspace.first][backspace.second].isNotEmpty()) l.swipe
+        else l.swipe.map { it.toMutableList() }.also { it[backspace.first][backspace.second] = ";" }
+        // Phím 1/2 (giá trị ở ô ⚙): 7 cột sang ô ☺, 8 cột sang ô ⇧ (giá trị cũ ở ô ⇧ sang ô `:` vừa có)
         val target = find(letters, KeyCode.SHIFT) ?: find(letters, KeyCode.EMOJI)
         val symbols = l.symbols.map { page ->
             if (!sameShape(page, l.letters)) return@map page
@@ -88,7 +87,7 @@ object LegacySettingsKey {
             }
             g
         }
-        return RawLayers(letters, l.swipe, symbols)
+        return RawLayers(letters, swipe, symbols)
     }
 
     private fun dropRectCell(l: RawLayers): RawLayers {

@@ -12,7 +12,7 @@ Z   X   C   V   B   N   M
   ☺   ,  \___cách___/  .   ↵
 ```
 
-Ai quen bàn phím 10 cột có thể chọn profile **Truyền thống**: thứ tự QWERTY 10 cột quen thuộc, phím chữ nhật, có phím ⇧ và ⌫, phím ↵ rộng gấp đôi. Profile **Có hàng số** thêm hàng số 1…0 trên cùng (5 hàng); **Tổ ong có hàng số** thêm hàng 1…0 gồm 10 lục giác nhỏ trên lưới tổ ong; **Tổ ong 8 cột** thêm một cột có phím ⇧ và ? : ; ' riêng, **Tổ ong 8 cột có hàng số** thêm cả hàng 1…0. Mọi cử chỉ và gợi ý bên dưới dùng như nhau trên mọi bố cục.
+Ai quen bàn phím 10 cột có thể chọn profile **Truyền thống**: thứ tự QWERTY 10 cột quen thuộc, phím chữ nhật, có phím ⇧ và ⌫, phím ↵ rộng gấp đôi. Profile **Có hàng số** thêm hàng số 1…0 trên cùng (5 hàng); **Tổ ong có hàng số** thêm hàng 1…0 gồm 10 lục giác nhỏ trên lưới tổ ong; **Tổ ong 8 cột** thêm một cột có phím ⇧ và ? ! ' riêng, phím : (vuốt xuống ra ;), **Tổ ong 8 cột có hàng số** thêm cả hàng 1…0. Mọi cử chỉ và gợi ý bên dưới dùng như nhau trên mọi bố cục.
 
 ```
  Q  W  E  R  T  Y  U  I  O  P
