@@ -18,11 +18,13 @@ fun LayoutModel.toJson(): String {
     return arr.toString()
 }
 
-fun LayoutModel.Companion.fromJson(json: String): LayoutModel? = runCatching {
+fun LayoutModel.Companion.fromJson(json: String): LayoutModel? = rowsFromJson(json)?.let { runCatching { LayoutModel(it) }.getOrNull() }
+
+/** Các hàng của lớp chữ đã lưu, chưa dựng [LayoutModel]: đọc được cả lưới không còn kiểu nào khớp (bản cũ). */
+fun rowsFromJson(json: String): List<List<String?>>? = runCatching {
     val arr = JSONArray(json)
-    val rows = (0 until arr.length()).map { r ->
+    (0 until arr.length()).map { r ->
         val jr = arr.getJSONArray(r)
         (0 until jr.length()).map { c -> if (jr.isNull(c)) null else jr.getString(c) }
     }
-    LayoutModel(rows)
 }.getOrNull()

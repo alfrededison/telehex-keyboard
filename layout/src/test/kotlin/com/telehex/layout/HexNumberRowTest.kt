@@ -48,7 +48,7 @@ class HexNumberRowTest {
         val p = KeyCode.PAGE
         val page1 = SymbolPages.render(n, SymbolPages.HEX7_NUM[0])
         assertEquals(row("1 2 3 4 5 6 7 8 9 0"), page1[0])
-        assertEquals(p, page1[2][0]) // phím 1/2 ở ô ⚙
+        assertEquals(p, page1[5][0]) // phím 1/2 ở ô ☺
         for (g in SymbolPages.HEX7_NUM) for (r in n.rows.indices) for (c in n.rows[r].indices)
             if (n[r, c]?.let(KeyLayers::isCharCell) == true) assertTrue("ô $r,$c", g[r, c].isNotEmpty())
         val values = SymbolPages.HEX7_NUM.flatMap { g -> g.rows.flatten() }.filter { it.isNotEmpty() && it != p }

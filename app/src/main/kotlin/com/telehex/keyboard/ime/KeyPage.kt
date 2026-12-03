@@ -9,9 +9,8 @@ import com.telehex.layout.SymbolPages
 import com.telehex.telex.TelexConfig
 
 /**
- * Một phím đã sẵn sàng để vẽ: mã, các ô nó chiếm, nhãn chính, nhãn phụ, ký tự vuốt xuống, loại. [icon] / [hintIcon]
- * (drawable, 0 = không có) vẽ thay cho [label] / [hint], tô theo màu chữ của phím; [label] vẫn dùng cho trình đọc màn
- * hình và thông báo.
+ * Một phím đã sẵn sàng để vẽ: mã, các ô nó chiếm, nhãn chính, nhãn phụ, ký tự vuốt xuống, loại. [icon] (drawable, 0 =
+ * không có) vẽ thay cho [label], tô theo màu chữ của phím; [label] vẫn dùng cho trình đọc màn hình và thông báo.
  */
 data class Key(
     val code: String,
@@ -21,7 +20,6 @@ data class Key(
     val hint: String = "",
     val kind: KeyKind,
     val icon: Int = 0,
-    val hintIcon: Int = 0,
 ) {
     val isSpace: Boolean get() = code == KeyCode.SPACE
     val isLetter: Boolean get() = KeyCode.isLetter(code)
@@ -57,8 +55,6 @@ object KeyPage {
                 // Icon phẳng thay cho emoji màu, như các phím chức năng khác
                 code == KeyCode.EMOJI -> Key(code, cell, "☺", kind = kindOf(code), icon = R.drawable.ic_key_emoji)
                 code == KeyCode.NUMBERS -> Key(code, cell, if (mode == Mode.SYMBOLS) "ABC" else "123", kind = kindOf(code))
-                code == KeyCode.SETTINGS ->
-                    Key(code, cell, "⚙", hint = "📋", kind = kindOf(code), hintIcon = R.drawable.ic_edit_paste)
                 code == KeyCode.PAGE -> Key(code, cell, "$symbolPage/2", kind = kindOf(code))
                 code == KeyCode.DIAL -> Key(code, cell, "1234", kind = kindOf(code))
                 code == KeyCode.ENTER -> Key(code, cell, enterLabel, kind = kindOf(code))

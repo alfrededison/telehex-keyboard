@@ -2,105 +2,107 @@ package com.telehex.layout
 
 /**
  * Lớp 123: hai trang [CellGrid] gắn theo ô, sắp xếp riêng ở màn Sắp xếp phím. Phím chức năng và ô phím cách lấy
- * từ lớp chữ nên chuyển trang không làm phím 123 nhảy chỗ. Phím ☺ thành phím 1234 (dialpad), như Gboard. Ô ⚙, ⇧ và
- * `,` `.` giữ được giá trị của trang ([KeyLayers.symbolUsable]): có giá trị thì thay phím của lớp chữ, trống thì
- * giữ phím đó. Phím chuyển trang là một giá trị của lưới (mặc định ở ô ⚙, ở bố cục truyền thống là ô ⇧; dữ liệu
- * trước 0.7.1 ở ô chữ Z).
+ * từ lớp chữ nên chuyển trang không làm phím 123 nhảy chỗ. Ô ☺, ⇧ và dấu câu giữ được giá trị của trang
+ * ([KeyLayers.symbolUsable]): có giá trị thì thay phím, trống thì ☺ thành phím 1234 (dialpad, như Gboard) và ⇧, dấu
+ * câu giữ phím của lớp chữ. Phím chuyển trang là một giá trị của lưới: ô ☺ ở tổ ong 7 cột, ô ⇧ ở các bố cục có ⇧ (đến
+ * 0.8.6 ở ô ⚙ của tổ ong; dữ liệu trước 0.7.1 ở ô chữ Z).
  */
 object SymbolPages {
     private const val P = KeyCode.PAGE
 
     /**
      * Mặc định theo hai trang ký hiệu của Gboard, xếp trên bố cục [LayoutModel.DEFAULT]: số ở hai hàng trên,
-     * `@ # $ _ & - +` ở hàng chữ giữa, `* " ' : / ! ?` ở hàng Z…M; phím 1/2 ở ô ⚙; trang 2 có `<` `>` thay `,` `.`.
-     * Lưới có 26 ô cho 27 ký tự trang 1 của Gboard nên `;` sang trang 2 (bỏ ™, ∆; ₫ thay ¢, § thay ¶).
+     * `@ # $ _ & - +` ở hàng chữ giữa, `* " ' : / ! ?` ở hàng Z…M; phím 1/2 ở ô ☺ (lưới không còn ô trống nào khác, nên
+     * tổ ong 7 cột không có phím 1234 ở lớp 123); trang 2 có `<` `>` thay `,` `.`. Lưới có 26 ô cho 27 ký tự trang 1 của
+     * Gboard nên `;` sang trang 2 (bỏ ™, ∆; ₫ thay ¢, § thay ¶).
      */
     val DEFAULT: List<CellGrid> = listOf(
         CellGrid(
             listOf(
                 listOf("1", "3", "5", "7", "9", "0", ""),
-                listOf(P, "2", "4", "6", "8", "(", ")"),
+                listOf("", "2", "4", "6", "8", "(", ")"),
                 listOf("@", "#", "$", "_", "&", "-", "+"),
                 listOf("*", "\"", "'", ":", "/", "!", "?"),
-                listOf("", "", "", "", "", "", ""),
+                listOf(P, "", "", "", "", "", ""),
             )
         ),
         CellGrid(
             listOf(
                 listOf("~", "|", "√", "÷", "§", "\\", ""),
-                listOf(P, "`", "•", "π", "×", "{", "}"),
+                listOf("", "`", "•", "π", "×", "{", "}"),
                 listOf("£", "₫", "€", "¥", "^", "°", "="),
                 listOf("%", "©", "®", ";", "✓", "[", "]"),
-                listOf("", "<", "", "", "", ">", ""),
+                listOf(P, "<", "", "", "", ">", ""),
             )
         ),
     )
 
     /**
-     * Hai trang của bố cục tổ ong có hàng số: cùng bộ ký tự với [QWERTY_NUM] (hàng số vẫn là số ở trang 1), 26 ô chữ và
-     * ô ⚙ (phím 1/2) xếp theo thứ tự đọc.
+     * Hai trang của bố cục tổ ong có hàng số: cùng bộ ký tự với [QWERTY_NUM] (hàng số vẫn là số ở trang 1), 26 ô chữ
+     * xếp theo thứ tự đọc, phím 1/2 ở ô ☺ như [DEFAULT].
      */
     val HEX7_NUM: List<CellGrid> = listOf(
         CellGrid(
             listOf(
                 "1 2 3 4 5 6 7 8 9 0".split(' '),
                 "@ # \$ _ & -".split(' ') + listOf(""),
-                listOf(P) + "+ ( ) / = %".split(' '),
+                listOf("") + "+ ( ) / = %".split(' '),
                 "* \" ' : ; ! ?".split(' '),
                 "\\ < > [ ] { }".split(' '),
-                List(7) { "" },
+                listOf(P) + List(6) { "" },
             )
         ),
         CellGrid(
             listOf(
                 "~ ` | • √ π ÷ × § ∆".split(' '),
                 "£ ₫ € ¥ ¢ ^".split(' ') + listOf(""),
-                listOf(P) + "° © ® ™ ✓ …".split(' '),
+                listOf("") + "° © ® ™ ✓ …".split(' '),
                 "« » ± ≤ ≥ ≠ ∞".split(' '),
                 "¡ ¿ ² ³ ½ ‰ ¶".split(' '),
-                List(7) { "" },
+                listOf(P) + List(6) { "" },
             )
         ),
     )
 
     /**
-     * Hai trang của tổ ong 8 cột: ô chữ hàng Q, W, A cùng ký tự với [DEFAULT]; hàng Z dịch phải theo chữ. Thêm chỗ nên
-     * `;` `%` `=` về trang 1 (ô `'`, `!`, ⇧) và `…` ở ô `?` (trang 1 đã có `?` ở ô M, ô trống sẽ hiện `?` lần nữa); trang 2
-     * thêm ™ ∆ ¢ ¶ « ». Ô `,` `.` trang 1 và ô `?` trang 2 giữ dấu của lớp chữ.
+     * Hai trang của tổ ong 8 cột: ô chữ hàng Q, W, A cùng ký tự với [DEFAULT]; hàng Z dịch phải theo chữ. Phím 1/2 ở ô ⇧
+     * như bố cục truyền thống. Thêm chỗ nên `;` `%` `=` về trang 1 (ô `'`, `:`, `;`) và `…` ở ô `?` (trang 1 đã có `?` ở ô
+     * M, ô trống sẽ hiện `?` lần nữa); trang 2 thêm ™ ∆ ¢ ¶ « ». Ô `,` `.` trang 1 và ô `?` trang 2 giữ dấu của lớp chữ.
      */
     val HEX8: List<CellGrid> = listOf(
         CellGrid(
             listOf(
                 listOf("1", "3", "5", "7", "9", "0", ";", ""),
-                listOf(P, "2", "4", "6", "8", "(", ")", "%"),
-                listOf("@", "#", "$", "_", "&", "-", "+", ""),
-                listOf("=", "*", "\"", "'", ":", "/", "!", "?"),
+                listOf("", "2", "4", "6", "8", "(", ")", "%"),
+                listOf("@", "#", "$", "_", "&", "-", "+", "="),
+                listOf(P, "*", "\"", "'", ":", "/", "!", "?"),
                 listOf("", "", "", "", "", "", "…", ""),
             )
         ),
         CellGrid(
             listOf(
                 listOf("~", "|", "√", "÷", "§", "\\", "™", ""),
-                listOf(P, "`", "•", "π", "×", "{", "}", "∆"),
-                listOf("£", "₫", "€", "¥", "^", "°", "¢", ""),
-                listOf("¶", "©", "®", "✓", "[", "]", "«", "»"),
+                listOf("", "`", "•", "π", "×", "{", "}", "∆"),
+                listOf("£", "₫", "€", "¥", "^", "°", "¢", "¶"),
+                listOf(P, "©", "®", "✓", "[", "]", "«", "»"),
                 listOf("", "<", "", "", "", ">", "", ""),
             )
         ),
     )
 
     /**
-     * Hai trang của tổ ong 8 cột có hàng số: hàng số vẫn là số ở trang 1. Bộ ký tự như [QWERTY_NUM] nhưng ô `'` `!` `?`
-     * để trống (hiện dấu của lớp chữ), nên `~ ^ | …` từ trang 2 lên trang 1 và trang 2 thêm `≈ ← → ↑ ↓` cho đủ ô.
+     * Hai trang của tổ ong 8 cột có hàng số: hàng số vẫn là số ở trang 1, phím 1/2 ở ô ⇧. Bộ ký tự như [QWERTY_NUM] nhưng
+     * ô `'` `;` `?` để trống (hiện dấu của lớp chữ), nên `~ ^ | …` từ trang 2 lên trang 1 và trang 2 thêm `≈ ← → ↑ ↓` cho
+     * đủ ô; `!` (lớp chữ không còn phím `!`) thay `;`.
      */
     val HEX8_NUM: List<CellGrid> = listOf(
         CellGrid(
             listOf(
                 "1 2 3 4 5 6 7 8 9 0".split(' '),
                 "@ # \$ _ & -".split(' ') + listOf("", ""),
-                listOf(P) + "+ ( ) / = %".split(' ') + listOf(""),
-                "* \" : ; \\ ~ ^".split(' ') + listOf(""),
-                "| < > [ ] { } …".split(' '),
+                listOf("") + "+ ( ) / = % |".split(' '),
+                "* \" : ! \\ ~ ^".split(' ') + listOf(""),
+                listOf(P) + "< > [ ] { } …".split(' '),
                 List(8) { "" },
             )
         ),
@@ -108,39 +110,40 @@ object SymbolPages {
             listOf(
                 "` • √ π ÷ × § ∆ £ ₫".split(' '),
                 "€ ¥ ¢ ° © ®".split(' ') + listOf("", ""),
-                listOf(P) + "™ ✓ « » ± ≤".split(' ') + listOf(""),
+                listOf("") + "™ ✓ « » ± ≤ ½".split(' '),
                 "≥ ≠ ∞ ¡ ¿ ² ³".split(' ') + listOf(""),
-                "½ ‰ ¶ ≈ ← → ↑ ↓".split(' '),
+                listOf(P) + "‰ ¶ ≈ ← → ↑ ↓".split(' '),
                 List(8) { "" },
             )
         ),
     )
 
     /**
-     * Hai trang của bố cục truyền thống: số 1…0 ở hàng trên, phím 1/2 ở ô ⇧ (☺ thành 1234 như mọi bố cục). Hàng giữa
-     * có 9 ô nên `/` sang ô ⚙; dấu phẩy giữ chỗ cạnh phím cách. Trang 2 có `\` ở ô ⚙, `<` `>` ở ô `,` `.` (₫ thay ¢).
+     * Hai trang của bố cục truyền thống: số 1…0 ở hàng trên, phím 1/2 ở ô ⇧ (☺ thành 1234). Hàng giữa có 9 ô nên `;`
+     * sang trang 2 (như [DEFAULT]); dấu phẩy giữ chỗ cạnh phím cách. Trang 2 có `<` `>` ở ô `,` `.` (₫ thay ¢, `\` `;` thay
+     * ∆ ™; đến 0.8.6 `/` và `\` ở ô ⚙).
      */
     val QWERTY: List<CellGrid> = listOf(
         CellGrid(
             listOf(
                 "1 2 3 4 5 6 7 8 9 0".split(' '),
                 "@ # \$ _ & - + ( )".split(' '),
-                listOf(P) + "* \" ' : ; ! ?".split(' ') + listOf(""),
-                listOf("", "", "/", "", "", "", "", "", "", ""),
+                listOf(P) + "* \" ' : / ! ?".split(' ') + listOf(""),
+                List(9) { "" },
             )
         ),
         CellGrid(
             listOf(
-                "~ ` | • √ π ÷ × § ∆".split(' '),
+                "~ ` | • √ π ÷ × § \\".split(' '),
                 "£ ₫ € ¥ ^ ° = { }".split(' '),
-                listOf(P) + "% © ® ™ ✓ [ ]".split(' ') + listOf(""),
-                listOf("", "", "\\", "", "", "", "", "<", ">", ""),
+                listOf(P) + "% © ® ; ✓ [ ]".split(' ') + listOf(""),
+                listOf("", "", "", "", "", "", "<", ">", ""),
             )
         ),
     )
 
     /**
-     * Hai trang của bố cục có hàng số: thêm một hàng nên đủ chỗ cho cả `/` `=` `%` và ngoặc ở trang 1, ⚙ giữ nguyên.
+     * Hai trang của bố cục có hàng số: thêm một hàng nên đủ chỗ cho cả `/` `=` `%` và ngoặc ở trang 1.
      * Hàng số vẫn là số ở trang 1 (như Gboard), trang 2 thêm ký hiệu toán và chỉ số trên.
      */
     val QWERTY_NUM: List<CellGrid> = listOf(
@@ -150,7 +153,7 @@ object SymbolPages {
                 "@ # \$ _ & - + ( ) /".split(' '),
                 "* \" ' : ; ! ? = %".split(' '),
                 listOf(P) + "\\ < > [ ] { }".split(' ') + listOf(""),
-                List(10) { "" },
+                List(9) { "" },
             )
         ),
         CellGrid(
@@ -159,7 +162,7 @@ object SymbolPages {
                 "£ ₫ € ¥ ¢ ^ ° © ® ™".split(' '),
                 "✓ … « » ± ≤ ≥ ≠ ∞".split(' '),
                 listOf(P) + "¡ ¿ ² ³ ½ ‰ ¶".split(' ') + listOf(""),
-                List(10) { "" },
+                List(9) { "" },
             )
         ),
     )
@@ -196,14 +199,14 @@ object SymbolPages {
         CellGrid.fromCodes(layout) { code -> if (KeyCode.isLetter(code)) ofLetter[code] else null }
     }
 
-    /** Ghép một trang với phím chức năng, `,` `.` và phím cách (`null`) của lớp chữ. */
+    /** Ghép một trang với phím chức năng, dấu câu và phím cách (`null`) của lớp chữ; ☺ trống thành 1234. */
     fun render(layout: LayoutModel, page: CellGrid): List<List<String?>> =
         layout.rows.mapIndexed { r, row ->
             row.mapIndexed { c, code ->
                 when {
                     code == null -> null
-                    code == KeyCode.EMOJI -> KeyCode.DIAL
-                    code == KeyCode.SETTINGS || code == KeyCode.SHIFT || KeyCode.isPunct(code) -> page[r, c].ifEmpty { code }
+                    code == KeyCode.EMOJI -> page[r, c].ifEmpty { KeyCode.DIAL }
+                    code == KeyCode.SHIFT || KeyCode.isPunct(code) -> page[r, c].ifEmpty { code }
                     KeyCode.isFunction(code) -> code
                     else -> page[r, c]
                 }

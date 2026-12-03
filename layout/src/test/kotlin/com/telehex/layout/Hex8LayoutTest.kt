@@ -20,8 +20,13 @@ class Hex8LayoutTest {
         }
         assertEquals(KeyCode.SHIFT, l[3, 0])
         assertEquals("zxcvbnm".map { "$it" }, l.rows[3].drop(1))
-        assertEquals(KeyCode.BACKSPACE, l[2, 7])
-        for (p in listOf("?", "!", "'")) assertTrue(p, l.find(p) != null)
+        // 123 và ⌫ như tổ ong 7 cột; `!` (trùng ký tự vuốt xuống của `.`) thành `:`, ô ⌫ cũ thành `;`
+        assertEquals(KeyCode.NUMBERS, l[1, 0])
+        assertEquals(KeyCode.BACKSPACE, l[0, 7])
+        assertEquals(":", l[1, 7])
+        assertEquals(";", l[2, 7])
+        for (p in listOf("?", "'", ":", ";")) assertTrue(p, l.find(p) != null)
+        assertNull(l.find("!"))
     }
 
     @Test
@@ -40,7 +45,8 @@ class Hex8LayoutTest {
         assertEquals("1", s[0, 0]) // q
         assertEquals("\"", s[0, 6]) // '
         assertEquals("@", s[3, 1]) // z
-        assertEquals("", s[1, 7]) // !
+        assertEquals("", s[1, 7]) // :
+        assertEquals("", s[2, 7]) // ;
     }
 
     @Test
@@ -50,7 +56,7 @@ class Hex8LayoutTest {
             if (l[r, c]?.let(KeyLayers::isCharCell) == true) assertTrue("ô $r,$c", g[r, c].isNotEmpty())
         val values = SymbolPages.HEX8.flatMap { g -> g.rows.flatten() }.filter { it.isNotEmpty() && it != p }
         assertEquals(values.size, values.toSet().size)
-        assertEquals(p, SymbolPages.render(l, SymbolPages.HEX8[0])[1][0]) // phím 1/2 ở ô ⚙
+        assertEquals(p, SymbolPages.render(l, SymbolPages.HEX8[0])[3][0]) // phím 1/2 ở ô ⇧
         assertEquals("…", SymbolPages.render(l, SymbolPages.HEX8[0])[4][6])
         assertEquals("?", SymbolPages.render(l, SymbolPages.HEX8[1])[4][6]) // ô `?` trống giữ dấu của lớp chữ
         assertEquals(SymbolPages.HEX8, KeyLayers.reconcileSymbols(l, SymbolPages.HEX8))

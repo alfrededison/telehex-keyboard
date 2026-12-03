@@ -59,7 +59,7 @@ final class HomeViewController: UIViewController {
         let add = SetupStepView(number: 1, text: "Thêm TeleHex: Cài đặt chung › Bàn phím › Bàn phím › Thêm bàn phím mới › TeleHex.", action: openSettings)
         add.accessibilityIdentifier = "setup-step-add"
         addStep = add
-        let choose = SetupStepView(number: 2, text: "Chạm ô gõ thử, giữ 🌐 rồi chọn TeleHex. ⚙ trên bàn phím để tuỳ chỉnh.")
+        let choose = SetupStepView(number: 2, text: "Chạm ô gõ thử, giữ 🌐 rồi chọn TeleHex. ⚙ ở góc trái thanh gợi ý để tuỳ chỉnh.")
         let steps = card(title: "Bật TeleHex", lines: [], body: [add, choose])
         layoutOptions = [
             LayoutOptionButton(profileID: "builtin.default", name: "Tổ ong", detail: "Phím lục giác to hơn, vẫn thứ tự QWERTY"),

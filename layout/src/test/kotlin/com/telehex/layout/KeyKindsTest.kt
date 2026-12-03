@@ -16,7 +16,7 @@ class KeyKindsTest {
         assertEquals(KeyKind.SHIFT_BACK, kind(KeyCode.BACKSPACE))
         assertEquals(KeyKind.ENTER, kind(KeyCode.ENTER))
         assertEquals(KeyKind.SPACE, kind(null))
-        for (code in listOf(KeyCode.NUMBERS, KeyCode.EMOJI, KeyCode.SETTINGS, ",", "?")) assertEquals(code, KeyKind.FUNCTION, kind(code))
+        for (code in listOf(KeyCode.NUMBERS, KeyCode.EMOJI, ",", "?", ":", ";")) assertEquals(code, KeyKind.FUNCTION, kind(code))
         // "l" chỉ là phím dấu khi bật L làm dấu huyền
         assertEquals(KeyKind.CONSONANT, kind("l"))
         assertEquals(KeyKind.TONE, KeyKinds.ofLetterLayer("l", "sfrxjl"))

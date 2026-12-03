@@ -18,7 +18,7 @@ Mã Android hiện tại là nguồn tham chiếu cho hành vi và hình học.
 - `layout/`: Kotlin Multiplatform thuần `commonMain`: kiểu lưới, lớp chữ / vuốt xuống / 123, profile có sẵn, hình học và nhận phím chạm (điểm và hình phím trung lập, mỗi app tự vẽ). JSON lưu bố cục của Android ở `app/data/LayoutJson.kt`.
 - `typing/`: Kotlin Multiplatform thuần `commonMain`: quy tắc gõ dùng chung cho hai app, chuyển dần từ `HexKeyboardService` và `TypingSession.swift` theo bảng quyết định trong ghi chú đối chiếu: chèn gợi ý và khoảng trắng (`Spacing`), nội dung, thứ tự và hoa/thường của thanh gợi ý (`Suggestions`), gõ tắt (`Shortcuts`), tự viết hoa và ⇧ / khoá hoa (`AutoCap`, `CapsState`), xoá theo từ khi kéo phím cách (`WordStep`), điều kiện gõ vuốt (`GlideRule`), …
 - Nhận chạm (`layout/TouchModel`, dùng chung): ô gần nhất theo khoảng cách chuẩn hoá của lưới (`KeyGeometry.nearestCells` trên Android, `TouchCells` dựng từ khung nút trên iOS); phím chức năng theo ô gần nhất, chạm trong 0,25 bề rộng quanh tâm phím chữ gõ đúng phím đó, phần ngoài bù độ lệch chung rồi độ lệch của chữ gần nhất, vùng chạm động đổi sang chữ thứ hai khi chênh dưới 1,8 lần. Học độ lệch từ điểm chạm xuống: hệ số 0,08, tối đa 0,4 bề rộng phím; Android lưu px theo chữ (đóng dấu bố cục), iOS lưu điểm theo `pt:<profile>:<chữ>`.
-- `bridge/`: gói `telex` + `layout` thành framework `TeleHexCore` cho iOS (Kotlin/Native chỉ cho một framework mỗi app) và `LayoutBridge` chuyển bố cục sang định dạng iOS lưu (mảng phẳng, mã `#symbols` `#settings` `#backspace` `"\n"`, phím cách `" "` + `""`). iOS lấy profile có sẵn, số đo lưới, kiểm tra hợp lệ, dời giá trị lớp phím và ô kề từ đây; còn tự tính khung phím và nhận chạm.
+- `bridge/`: gói `telex` + `layout` thành framework `TeleHexCore` cho iOS (Kotlin/Native chỉ cho một framework mỗi app) và `LayoutBridge` chuyển bố cục sang định dạng iOS lưu (mảng phẳng, mã `#symbols` `#backspace` `"\n"`, phím cách `" "` + `""`). iOS lấy profile có sẵn, số đo lưới, kiểm tra hợp lệ, dời giá trị lớp phím và ô kề từ đây; còn tự tính khung phím và nhận chạm.
 - `ios/`: app + keyboard extension UIKit đang triển khai. Chuẩn phát hành là đủ tính năng Android 0.8.1 mà iOS hỗ trợ; tiến độ và khác biệt nền tảng ở [bảng đối chiếu iOS](ios/docs/feature-parity.md).
 - `app/ime/`: InputMethodService và custom Views vẽ Canvas; settings/editor dùng Android Views.
 - `app/data/`: SharedPreferences cho tuỳ chọn/profile; file riêng cho mô hình và clipboard.
@@ -53,7 +53,7 @@ từng ô nên một hàng không cần lệch đều. Ba lớp của một prof
 - Phím chữ nhật bo góc, bước hàng `min(1.44 · W, 60dp)` (Gboard đo trên máy 411dp: 40,8 × 58,7dp); khe ngang
   ~5,5dp, dọc ~11dp. Lề hai bên 2dp (tổ ong 8dp) để phím bằng cỡ Gboard: đo trên emulator 1080px, phím Q
   92 × 121px ở Gboard, 92 × 124px ở TeleHex (lề 8dp trước 0.8.5: 90 × 119px).
-- Hàng cuối `123 ☺ ⚙ , [cách 4 ô] . ↵`. Lớp 123: phím 1/2 ở ô ⇧, `/` (trang 2 là `\`) ở ô ⚙.
+- Hàng cuối `123 ☺ [cách 4 ô] , . ↵` (↵ rộng 2 ô). Lớp 123: phím 1/2 ở ô ⇧.
 - Hit-test lấy ô gần nhất theo khoảng cách Chebyshev chia nửa ô (ô chứa điểm luôn thắng; chạm khoảng trống cạnh
   ⇧ / ⌫ ra phím gần nhất), cùng học độ lệch chạm và vùng chạm động.
 
@@ -82,7 +82,7 @@ Mặc định dùng composing text. App trong danh sách dự phòng dùng
 - [x] Vuốt trái ngắn trên phím cách xoá ký tự; vuốt dài chọn-để-xoá theo từ, kéo qua dòng.
 - [x] Giữ-kéo phím cách di con trỏ, chạm đúp-kéo chọn văn bản.
 - [x] Cut/copy/paste bằng cử chỉ, undo/redo hai ngón, chọn hết.
-- [x] Thanh chỉnh sửa khi chọn/con trỏ; bảng chỉnh sửa riêng khi vuốt xuống ⚙ (icon clipboard nhỏ).
+- [x] Thanh chỉnh sửa khi chọn/con trỏ; bảng chỉnh sửa riêng mở bằng nút clipboard trên thanh gợi ý.
 - [x] Giữ nút ⌫ để xoá liên tục; xoá emoji theo grapheme.
 - [x] Clipboard history, ghim, hết hạn 1 giờ, bỏ qua nội dung nhạy cảm.
 

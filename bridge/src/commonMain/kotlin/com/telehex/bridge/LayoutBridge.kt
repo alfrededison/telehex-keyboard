@@ -7,7 +7,9 @@ import com.telehex.layout.KeyCode
 import com.telehex.layout.KeyKinds
 import com.telehex.layout.KeyLayers
 import com.telehex.layout.LayoutModel
+import com.telehex.layout.LegacySettingsKey
 import com.telehex.layout.Profile
+import com.telehex.layout.RawLayers
 
 /**
  * Số đo một kiểu lưới theo bề rộng ô (iOS tự nhân với bề rộng ô thật). [hexRowTops] / [hexHeight] chỉ có nghĩa với lưới
@@ -18,6 +20,8 @@ class IosGrid(
     val title: String,
     val lefts: List<List<Double>>,
     val widths: List<Double>,
+    /** Bề rộng từng ô theo bề rộng ô thường (↵ của lưới truyền thống rộng 2), từng hàng. */
+    val cellWidths: List<List<Double>>,
     val stretches: List<Double>,
     val hexRowTops: List<Double>,
     val hexHeight: Double,
@@ -32,14 +36,18 @@ class IosProfile(val id: String, val name: String, val letters: List<String>, va
 /** Lớp vuốt xuống và hai trang 123 sau khi dời giá trị bị phím chức năng che. */
 class IosLayers(val swipe: List<String>, val symbols: List<List<String>>)
 
+/** Ba lớp của profile sau khi chuyển ([LayoutBridge.migrate]). */
+class IosAllLayers(val letters: List<String>, val swipe: List<String>, val symbols: List<List<String>>)
+
 /**
  * Bố cục dùng chung cho iOS: profile có sẵn, số đo lưới, kiểm tra hợp lệ, dời giá trị bị che và ô kề cho sửa gõ sai đều
- * lấy từ module `layout` như Android. iOS lưu profile dạng mảng phẳng với mã phím riêng (`#symbols`, `#settings`,
- * `#backspace`, `"\n"`, phím cách `" "` rồi các ô `""`), nên mọi hàm ở đây nhận và trả đúng định dạng đó.
+ * lấy từ module `layout` như Android. iOS lưu profile dạng mảng phẳng với mã phím riêng (`#symbols`, `#backspace`,
+ * `"\n"`, phím cách `" "` rồi các ô `""`; `#settings` chỉ còn trong profile lưu đến 0.8.6), nên mọi hàm ở đây nhận và trả
+ * đúng định dạng đó.
  */
 object LayoutBridge {
     private val toIos = mapOf(
-        KeyCode.NUMBERS to "#symbols", KeyCode.SETTINGS to "#settings", KeyCode.ENTER to "\n", KeyCode.BACKSPACE to "#backspace",
+        KeyCode.NUMBERS to "#symbols", LegacySettingsKey.CODE to "#settings", KeyCode.ENTER to "\n", KeyCode.BACKSPACE to "#backspace",
     )
     private val fromIos = toIos.entries.associate { (k, v) -> v to k }
 
@@ -63,6 +71,7 @@ object LayoutBridge {
             title = spec.title,
             lefts = spec.lefts.map { row -> row.map { it.toDouble() } },
             widths = spec.widths.map { it.toDouble() },
+            cellWidths = spec.lefts.indices.map { r -> spec.lefts[r].indices.map { c -> spec.width(r, c).toDouble() } },
             stretches = spec.stretches.map { it.toDouble() },
             hexRowTops = (0 until spec.rows).map { (g.centerY(it) - g.cellH(it) / 2).toDouble() },
             hexHeight = g.gridHeight.toDouble(),
@@ -98,6 +107,33 @@ object LayoutBridge {
         val p = Profile("", model, grid(swipe, sizes), symbols.map { grid(it, sizes) }).reconciled()
         return IosLayers(p.swipe.rows.flatten(), p.symbols.map { it.rows.flatten() })
     }
+
+    /**
+     * Profile lưu đến 0.8.6 còn phím ⚙ (`#settings`): chuyển ba lớp như Android ([LegacySettingsKey.migrateOrReplace]);
+     * lớp chữ hỏng thì thành profile có sẵn cùng kiểu lưới, lớp vuốt xuống / 123 khác số ô thì thành lớp có sẵn. Null nếu
+     * không có ⚙.
+     */
+    fun migrate(letters: List<String>, swipe: List<String>, symbols: List<List<String>>): IosAllLayers? {
+        if ("#settings" !in letters) return null
+        val sizes = LEGACY_SIZES.firstOrNull { it.sum() == letters.size } ?: listOf(letters.size)
+        val raw = LegacySettingsKey.migrateOrReplace(RawLayers(
+            split(letters.map(::layoutCode), sizes),
+            if (swipe.size == letters.size) split(swipe, sizes) else emptyList(),
+            if (symbols.size == 2 && symbols.all { it.size == letters.size }) symbols.map { split(it, sizes) } else emptyList(),
+        ))
+        val model = LayoutModel(raw.letters)
+        val builtIn = Profile.builtInFor(model.spec)
+        val shape = model.rows.map { it.size }
+        val swipeRows = raw.swipe.takeIf { g -> g.map { it.size } == shape } ?: builtIn.swipe.rows
+        val pages = raw.symbols.takeIf { p -> p.size == 2 && p.all { g -> g.map { it.size } == shape } } ?: builtIn.symbols.map { it.rows }
+        return IosAllLayers(flatLetters(model), swipeRows.flatten(), pages.map { it.flatten() })
+    }
+
+    /** Số ô mỗi hàng của các lưới đến 0.8.6 (tổ ong không đổi; truyền thống có hàng cuối 10 ô). */
+    private val LEGACY_SIZES = listOf(
+        listOf(7, 7, 7, 7, 7), listOf(10, 7, 7, 7, 7, 7), listOf(8, 8, 8, 8, 8), listOf(10, 8, 8, 8, 8, 8),
+        listOf(10, 9, 9, 10), listOf(10, 10, 9, 9, 10),
+    )
 
     /** Chữ → các chữ kề trên lưới thật (sửa gõ sai), theo [LayoutModel.letterNeighbors]. */
     fun neighbors(letters: List<String>): Map<String, String> =

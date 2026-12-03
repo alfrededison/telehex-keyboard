@@ -6,6 +6,7 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.media.AudioManager
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -19,8 +20,9 @@ import com.telehex.keyboard.R
 import com.telehex.telex.TelexEngine
 
 /**
- * Thanh trên bàn phím (~52dp): gợi ý cuộn ngang (biến thể dấu, hoàn thành, thanh chỉnh sửa) và nút ⌫
- * cố định ở góc phải. Giữ ⌫ để xoá liên tục.
+ * Thanh trên bàn phím (~52dp): nút ⚙ (Cài đặt) và clipboard cố định ở góc trái, gợi ý cuộn ngang (biến thể dấu, hoàn
+ * thành, thanh chỉnh sửa) ở giữa, nút ⌫ cố định ở góc phải. Giữ ⌫ để xoá liên tục. ⚙ nằm trong lưới phím đến 0.8.6, nhưng
+ * hay bị chạm nhầm khi gõ.
  */
 @SuppressLint("ClickableViewAccessibility") // ⌫ vẫn có setOnClickListener cho trình đọc màn hình
 class CandidateBar(context: Context) : LinearLayout(context) {
@@ -34,6 +36,9 @@ class CandidateBar(context: Context) : LinearLayout(context) {
         isHorizontalScrollBarEnabled = false
         addView(row, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
+    /** Nút ⚙ và clipboard ở góc trái. */
+    private val settings = barIcon(R.drawable.ic_bar_settings, "Cài đặt") { onSettings?.invoke() }
+    private val clipboard = barIcon(R.drawable.ic_edit_paste, "Clipboard và sửa văn bản") { onClipboard?.invoke() }
     private val backspaceBg = GradientDrawable().apply { cornerRadius = dp(19).toFloat(); setColor(Color.TRANSPARENT) }
     private val backspace = ImageView(context).apply {
         setImageResource(R.drawable.ic_edit_backspace)
@@ -58,6 +63,12 @@ class CandidateBar(context: Context) : LinearLayout(context) {
 
     var onPick: ((Int) -> Unit)? = null
 
+    /** Nút ⚙: mở Cài đặt. */
+    var onSettings: (() -> Unit)? = null
+
+    /** Nút clipboard: mở bảng sửa văn bản + clipboard history. */
+    var onClipboard: (() -> Unit)? = null
+
     /** Nút ⌫ ở góc phải: gọi một lần khi chạm xuống, rồi lặp lại khi giữ. */
     var onBackspace: (() -> Unit)? = null
     var hapticEnabled: Boolean = true
@@ -77,6 +88,8 @@ class CandidateBar(context: Context) : LinearLayout(context) {
     init {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
+        addView(settings, LinearLayout.LayoutParams(dp(44), dp(38)).apply { marginStart = dp(4) })
+        addView(clipboard, LinearLayout.LayoutParams(dp(44), dp(38)))
         addView(scroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         addView(more, LinearLayout.LayoutParams(dp(44), dp(44)))
         addView(backspace, LinearLayout.LayoutParams(dp(52), dp(38)).apply { marginEnd = dp(6) })
@@ -115,8 +128,26 @@ class CandidateBar(context: Context) : LinearLayout(context) {
         super.onDetachedFromWindow()
     }
 
+    /** Nút icon trên thanh: nền trong, sáng lên khi nhấn như ⌫. */
+    private fun barIcon(icon: Int, description: String, action: () -> Unit) = ImageView(context).apply {
+        setImageResource(icon)
+        scaleType = ImageView.ScaleType.CENTER
+        contentDescription = description
+        setOnClickListener {
+            if (hapticEnabled) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            if (soundEnabled) audio.playSoundEffect(AudioManager.FX_KEYPRESS_STANDARD, 0.5f)
+            action()
+        }
+    }
+
     private fun applyColors() {
         setBackgroundColor(theme.barBg)
+        for (icon in listOf(settings, clipboard)) {
+            icon.imageTintList = ColorStateList.valueOf(theme.chipFg)
+            icon.background = StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_pressed), GradientDrawable().apply { cornerRadius = dp(19).toFloat(); setColor(theme.pressedOverlay) })
+            }
+        }
         backspace.imageTintList = ColorStateList.valueOf(theme.chipFg)
         more.setTextColor(theme.chipFg)
     }

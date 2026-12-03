@@ -2,26 +2,26 @@
 
 Bản Android đã phát hành. Bản **iOS native + engine Kotlin Multiplatform dùng chung** đang được triển khai trong [`ios/`](ios/README.md); theo dõi [mức tương đương với Android 0.8.1](ios/docs/feature-parity.md) và điều kiện phát hành tại đó. Bản iOS đã có trên [App Store](https://apps.apple.com/app/id6833505005), bản thử mở công khai qua [TestFlight](https://testflight.apple.com/join/gvyHeek6); quy trình App Store ở [docs/app-store.md](docs/app-store.md).
 
-Bàn phím tiếng Việt gõ **Telex** trên lưới **lục giác đều 7 cột**. Giữ tinh thần QWERTY (Q-W-E-R-T-…-U-I-O-P đọc zigzag giữa hai hàng trên, G H chen giữa vì hàng giữa chỉ có 7 ô) nhưng mỗi phím rộng hơn khoảng 30% so với bàn phím 10 cột. Thao tác phụ (xoá, chữ hoa, ký tự phụ, con trỏ, chọn, dán…) chuyển sang cử chỉ vuốt, nên lưới chữ không có phím backspace hay shift.
+Bàn phím tiếng Việt gõ **Telex** trên lưới **lục giác đều 7 cột**. Giữ tinh thần QWERTY (Q-W-E-R-T-…-U-I-O-P đọc zigzag giữa hai hàng trên, G H chen giữa vì hàng giữa chỉ có 7 ô) nhưng mỗi phím rộng hơn khoảng 30% so với bàn phím 10 cột. Thao tác phụ (chữ hoa, ký tự phụ, con trỏ, chọn, dán…) chuyển sang cử chỉ vuốt, nên lưới chữ không có phím shift; ⌫ nằm ở góc phải trên. Nút ⚙ (Cài đặt) và clipboard nằm ở góc trái thanh gợi ý, không ở trong lưới, để khỏi bấm nhầm khi gõ.
 
 ```
-  Q   E   T   Y   U   O  123
-⚙   W   R   G   H   I   P
+  Q   E   T   Y   U   O   ⌫
+123 W   R   G   H   I   P
   A   S   D   F   J   K   L
 Z   X   C   V   B   N   M
   ☺   ,  \___cách___/  .   ↵
 ```
 
-Ai quen bàn phím 10 cột có thể chọn profile **Truyền thống**: thứ tự QWERTY 10 cột quen thuộc, phím chữ nhật, có phím ⇧ và ⌫, mỗi bên phím cách ba phím nhỏ. Profile **Có hàng số** thêm hàng số 1…0 trên cùng (5 hàng); **Tổ ong có hàng số** thêm hàng 1…0 gồm 10 lục giác nhỏ trên lưới tổ ong; **Tổ ong 8 cột** thêm một cột có phím ⇧ ⌫ và ? ! ' riêng, **Tổ ong 8 cột có hàng số** thêm cả hàng 1…0. Mọi cử chỉ và gợi ý bên dưới dùng như nhau trên mọi bố cục.
+Ai quen bàn phím 10 cột có thể chọn profile **Truyền thống**: thứ tự QWERTY 10 cột quen thuộc, phím chữ nhật, có phím ⇧ và ⌫, phím ↵ rộng gấp đôi. Profile **Có hàng số** thêm hàng số 1…0 trên cùng (5 hàng); **Tổ ong có hàng số** thêm hàng 1…0 gồm 10 lục giác nhỏ trên lưới tổ ong; **Tổ ong 8 cột** thêm một cột có phím ⇧ và ? : ; ' riêng, **Tổ ong 8 cột có hàng số** thêm cả hàng 1…0. Mọi cử chỉ và gợi ý bên dưới dùng như nhau trên mọi bố cục.
 
 ```
  Q  W  E  R  T  Y  U  I  O  P
    A  S  D  F  G  H  J  K  L
  ⇧    Z  X  C  V  B  N  M    ⌫
- 123 ☺  ⚙  ,  [   cách   ]  .  ↵
+ 123 ☺  [    cách    ]  ,  .  [ ↵ ]
 ```
 
-Ở lớp 123, ô ⇧ là phím chuyển trang 1/2 và ô ☺ là 1234 (bàn phím số).
+Ở lớp 123 của Truyền thống, ô ⇧ là phím chuyển trang 1/2 và ô ☺ là 1234 (bàn phím số). Ở lớp 123 của tổ ong 7 cột, ô ☺ là phím 1/2; giữ 123 để mở bàn phím số.
 
 ## Quyền riêng tư
 
@@ -58,9 +58,9 @@ Sau lần đầu, hai nút bật/chọn bàn phím vẫn có trong Cài đặt �
 | Hai ngón vuốt trái / phải | Undo / Redo (bàn phím tự quản lý lịch sử) |
 | Hai ngón giữ | Chọn hết |
 | Phím 1234 ở lớp ký tự (hoặc giữ phím 123) | Dialpad (tự mở ở ô số điện thoại / số / ngày giờ) |
-| Vuốt **xuống** phím ⚙ (icon clipboard nhỏ bên dưới) | Bảng sửa văn bản + clipboard history; chạm ⚙ mở Cài đặt |
+| Nút clipboard ở góc trái thanh gợi ý | Bảng sửa văn bản + clipboard history; chạm lần nữa để về bàn phím |
 | **Giữ** một phím ký tự ~0,8 s đến khi nó nổi lên, kéo thả lên phím khác | Đổi chỗ hai phím ngay trên bàn phím (lớp chữ hoặc trang 123 đang hiện). Chỉ phím ký tự nhấc lên được; phím chức năng đổi chỗ khi phím ký tự thả lên nó; phím cách và ↵ cố định. Tự lưu vào profile đang dùng (profile có sẵn thì thành profile mới "Của tôi"), giữ độ lệch chạm đã học. Nhả tại chỗ thì vẫn gõ ký tự đó. Tắt được trong Cài đặt › Bàn phím |
-| Chạm ⚙ | Cài đặt |
+| Nút ⚙ ở góc trái thanh gợi ý | Cài đặt |
 | Chạm ⇧ (profile Truyền thống, Có hàng số) | Chữ kế tiếp đang thường thì viết hoa, đang hoa (đầu câu) thì viết thường; chạm đúp để khoá chữ hoa, chạm lần nữa để tắt |
 | Chạm / giữ ⌫ (profile Truyền thống, Có hàng số) | Xoá lùi; giữ để xoá liên tục |
 
@@ -96,14 +96,14 @@ Gợi ý âm tiết tiếp theo dùng thêm một mô hình n-gram âm tiết n�
 
 ## Tuỳ biến
 
-- **Chỉnh sửa phím**: kéo một phím thả lên phím khác để đổi chỗ; phím cách và ↵ cố định. Màn này có 3 chế độ: **Chữ**, **Vuốt xuống**, **123**; mỗi lớp đổi chỗ riêng, hai lớp còn lại đứng yên theo ô. Ở chế độ 123, đang kéo thì giữ ngón trên phím 1/2 để sang trang kia. Lớp 123 mặc định theo hai trang ký hiệu của Gboard: số ở hai hàng trên, phím 1/2 ở ô ⚙, trang 2 có `<` `>` thay `,` `.`; vuốt xuống Q…P ra 1…0. Mọi ký tự kéo được như nhau.
+- **Chỉnh sửa phím**: kéo một phím thả lên phím khác để đổi chỗ; phím cách và ↵ cố định. Màn này có 3 chế độ: **Chữ**, **Vuốt xuống**, **123**; mỗi lớp đổi chỗ riêng, hai lớp còn lại đứng yên theo ô. Ở chế độ 123, đang kéo thì giữ ngón trên phím 1/2 để sang trang kia. Lớp 123 mặc định có hai trang ký hiệu: số ở hai hàng trên, phím 1/2 ở ô ☺ (tổ ong 7 cột) hoặc ô ⇧ (các bố cục khác), trang 2 có `<` `>` thay `,` `.`; vuốt xuống Q…P ra 1…0. Mọi ký tự kéo được như nhau.
 - **Profile**: mỗi profile giữ đủ ba lớp Chữ, Vuốt xuống, 123. Màn chỉnh sửa luôn sửa profile đang dùng; Lưu là áp ngay cho bàn phím. Menu ⋮ có Tạo mới, Nhân bản (gồm cả thay đổi chưa lưu), Đổi tên, Xoá, Bỏ thay đổi. Có sẵn profile "Mặc định" (tổ ong 7 cột), "Truyền thống" (QWERTY 10 cột), "Có hàng số" (QWERTY 10 cột thêm hàng số 1…0; vuốt xuống hàng số ra `! @ # $ % ^ & * ( )`) và "Tổ ong có hàng số" (tổ ong thêm hàng 1…0 gồm 10 lục giác nhỏ, không có ký tự vuốt xuống; chữ vuốt xuống như "Có hàng số") và "Tổ ong 8 cột" (Mặc định thêm một cột: ⇧ đầu hàng Z, ⌫ sau L, `'` `!` `?` là phím riêng; lục giác giãn dọc để cao bằng 7 cột) và "Tổ ong 8 cột có hàng số" (thêm hàng 1…0 lục giác đều không vuốt xuống; Q…P vuốt xuống ra `+ = ~ | [ ] < > { }`), khoá 🔒: sửa thì lưu thành profile mới cùng kiểu lưới. Tạo mới và "Về mặc định" theo kiểu lưới của profile đang dùng. Đổi nhanh profile ngay trong Cài đặt › Bàn phím.
 - **Ký tự vuốt xuống** cho từng ô phím: số, ký hiệu, emoji hoặc đoạn văn bản ngắn (≤ 8 ký tự). Ở chế độ **Vuốt xuống** của màn chỉnh sửa phím, chạm một phím để chọn ký tự, kéo để đổi chỗ.
 - **App tự bật EN**: chọn app (Termux, app code…) trong Cài đặt › Telex để luôn mở bàn phím ở chế độ EN.
 - Kiểu đặt dấu cũ/mới (hòa/hoà), "L cũng là dấu huyền" (`lal` → là), tự viết hoa đầu câu, rung, âm thanh, giao diện sáng/tối, màu nhấn, chế độ một tay, tông da và giới tính emoji mặc định, gõ tắt, clipboard history, chế độ ẩn danh, vùng chạm động (tắt mặc định), học độ lệch chạm.
 - **Sao lưu / khôi phục** mọi thứ ra một file zip.
 - **Emoji**: Cài đặt › Emoji và clipboard cho chọn giới tính mặc định Nguyên bản / Nữ / Nam. Chỉ emoji trung tính có biến thể hợp lệ và máy vẽ được mới đổi; emoji đã chọn rõ giới tính giữ nguyên. Kết hợp được với tông da, áp dụng cho bảng emoji, tìm kiếm và gợi ý.
-- **Đổi profile nhanh**: nút Profile (màu phím dấu thanh) trong bảng sửa văn bản (vuốt xuống ⚙) hiện danh sách profile ngay trong vùng bàn phím; chạm một profile để dùng, "← Bàn phím" để quay lại.
+- **Đổi profile nhanh**: nút Profile (màu phím dấu thanh) trong bảng sửa văn bản (nút clipboard trên thanh gợi ý) hiện danh sách profile ngay trong vùng bàn phím; chạm một profile để dùng, "← Bàn phím" để quay lại.
 
 ## Build
 

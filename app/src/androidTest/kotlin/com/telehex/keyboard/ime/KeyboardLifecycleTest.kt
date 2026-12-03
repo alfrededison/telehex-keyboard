@@ -69,45 +69,45 @@ class KeyboardLifecycleTest : InstrumentationTestCase() {
             event(MotionEvent.ACTION_UP, 0 to code)
         }
 
-        fun queueSettings() {
-            event(MotionEvent.ACTION_DOWN, 0 to KeyCode.SETTINGS)
+        fun queueEmoji() {
+            event(MotionEvent.ACTION_DOWN, 0 to KeyCode.EMOJI)
             event(MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),
-                0 to KeyCode.SETTINGS, 1 to "n")
-            event(MotionEvent.ACTION_POINTER_UP, 0 to KeyCode.SETTINGS, 1 to "n")
+                0 to KeyCode.EMOJI, 1 to "n")
+            event(MotionEvent.ACTION_POINTER_UP, 0 to KeyCode.EMOJI, 1 to "n")
             assertTrue(typed.isEmpty())
         }
     }
 
-    fun testLayerChangesDiscardQueuedSettingsBeforeFirstAnh() = onMain {
+    fun testLayerChangesDiscardQueuedEmojiBeforeFirstAnh() = onMain {
         val s = Session()
-        s.queueSettings()
+        s.queueEmoji()
         s.show(Mode.SYMBOLS)
         s.show(Mode.ABC)
-        // A late release from the old keyboard must not replay its settings tap.
+        // A late release from the old keyboard must not replay its ☺ tap.
         s.event(MotionEvent.ACTION_UP, 1 to "n")
         for (code in listOf("a", "n", "h")) s.tap(code)
         assertEquals(listOf("a", "n", "h"), s.typed)
-        assertTrue(s.cancelled.containsAll(listOf(KeyCode.SETTINGS, "n")))
+        assertTrue(s.cancelled.containsAll(listOf(KeyCode.EMOJI, "n")))
     }
 
     fun testFreshDownDiscardsAnUnfinishedOldTouchStream() = onMain {
         val s = Session()
-        s.queueSettings()
+        s.queueEmoji()
         for (code in listOf("a", "n", "h")) s.tap(code)
         assertEquals(listOf("a", "n", "h"), s.typed)
     }
 
     fun testDetachDiscardsTheOldFunctionTap() = onMain {
         val s = Session()
-        s.event(MotionEvent.ACTION_DOWN, 0 to KeyCode.SETTINGS)
+        s.event(MotionEvent.ACTION_DOWN, 0 to KeyCode.EMOJI)
         s.view.detach()
-        s.event(MotionEvent.ACTION_UP, 0 to KeyCode.SETTINGS)
+        s.event(MotionEvent.ACTION_UP, 0 to KeyCode.EMOJI)
         for (code in listOf("a", "n", "h")) s.tap(code)
         assertEquals(listOf("a", "n", "h"), s.typed)
     }
 
     fun testPageSwitchStopsOtherQueuedFunctionsAndCancelsSpace() = onMain {
-        for (other in listOf(KeyCode.SETTINGS, KeyCode.SPACE)) {
+        for (other in listOf(KeyCode.ENTER, KeyCode.SPACE)) {
             val s = Session()
             s.onKey = { if (it.code == KeyCode.NUMBERS) s.show(Mode.SYMBOLS) }
             s.event(MotionEvent.ACTION_DOWN, 0 to KeyCode.NUMBERS)
@@ -136,11 +136,11 @@ class KeyboardLifecycleTest : InstrumentationTestCase() {
         s.event(MotionEvent.ACTION_DOWN, 0 to "a")
         s.show(Mode.SYMBOLS)
         s.show(Mode.ABC)
-        // A second finger in the cancelled stream must not become a fresh settings tap.
+        // A second finger in the cancelled stream must not become a fresh ☺ tap.
         s.event(MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),
-            0 to "a", 1 to KeyCode.SETTINGS)
+            0 to "a", 1 to KeyCode.EMOJI)
         s.event(MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),
-            0 to "a", 1 to KeyCode.SETTINGS)
+            0 to "a", 1 to KeyCode.EMOJI)
         s.event(MotionEvent.ACTION_UP, 0 to "a")
         for (code in listOf("a", "n", "h")) s.tap(code)
         assertEquals(listOf("a", "n", "h"), s.typed)

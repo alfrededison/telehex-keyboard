@@ -56,9 +56,8 @@ final class HexKeyButton: UIButton {
     var theme = KeyboardTheme.light { didSet { setNeedsDisplay() } }
     /// Ký tự vuốt xuống; rỗng = không có.
     var hint = "" { didSet { setNeedsDisplay() } }
-    /// SF Symbol vẽ thay nhãn chính / thay ký tự vuốt xuống.
+    /// SF Symbol vẽ thay nhãn chính.
     var symbolName: String? { didSet { setNeedsDisplay() } }
-    var hintSymbolName: String? { didSet { setNeedsDisplay() } }
     /// Dialpad: ký tự phụ nằm phía trên số.
     var hintOnTop = false
     /// Tô "đang nhấn" từ ngoài (cử chỉ, phím đích khi kéo).
@@ -103,7 +102,7 @@ final class HexKeyButton: UIButton {
         }
         let corner: Bool
         if case .rect = shape, !hintOnTop { corner = true } else { corner = false }
-        let hasHint = !hint.isEmpty || hintSymbolName != nil
+        let hasHint = !hint.isEmpty
         let emojiHint = !hint.allSatisfy(\.isASCII) && hint.unicodeScalars.contains { $0.properties.isEmoji }
         // Phím chữ nhật: ký tự phụ nhỏ ở góc dưới bên phải, nhãn nhích lên. Lục giác: ký tự phụ dưới nhãn.
         // Dialpad: ký tự phụ nằm trên số.
@@ -119,9 +118,7 @@ final class HexKeyButton: UIButton {
         else if hintOnTop { hintPoint = CGPoint(x: center.x, y: max(face.minY + 9, labelCenter.y - 19)) }
         // Emoji dưới nhãn lục giác đặt thấp hơn để không chạm phần chân chữ (g, j, p, q, y).
         else { hintPoint = CGPoint(x: center.x, y: labelCenter.y + (emojiHint ? 19 : 17)) }
-        if let hintSymbolName {
-            draw(symbol: hintSymbolName, size: 10, color: theme.hintFg, at: hintPoint)
-        } else if !hint.isEmpty {
+        if !hint.isEmpty {
             draw(text: hint, font: emojiHint ? Self.emojiHintFont : Self.hintFont, color: theme.hintFg, at: hintPoint)
         }
     }
@@ -244,6 +241,8 @@ final class HexKeyboardView: UIView {
     private(set) var theme = KeyboardTheme.light
     let candidateScroll = UIScrollView(), candidateStack = UIStackView()
     let mode = PillButton(type: .custom), backspace = PillButton(type: .custom), more = PillButton(type: .custom), globe = PillButton(type: .custom)
+    /// Cài đặt nhanh và clipboard ở góc trái thanh gợi ý (đến 0.8.6 là phím ⚙ trong lưới, hay bị chạm nhầm).
+    let settingsButton = PillButton(type: .custom), clipboardButton = PillButton(type: .custom)
     /// Thanh trên của bảng: "‹ Cài đặt" quay về bảng cha, tiêu đề ở giữa, "Xong" (`close-settings`) về bàn phím.
     let panelBack = UIButton(type: .system), panelUp = UIButton(type: .system), panelTitle = UILabel()
     let panel = PanelScrollView(), panelStack = UIStackView(), banner = PaddedLabel(), editorBar = UIStackView()
@@ -323,7 +322,13 @@ final class HexKeyboardView: UIView {
         configure(more, "", "more-candidates") { [weak self] in self?.showCandidates() }
         more.setImage(UIImage(systemName: "chevron.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)), for: .normal)
         more.accessibilityLabel = "Xem thêm gợi ý"; more.layer.cornerRadius = 17
-        [mode,globe,backspace,more].forEach { addSubview($0) }
+        configure(settingsButton, "", "bar-settings") { [weak self] in self?.show("settings") }
+        settingsButton.setImage(UIImage(systemName: "gearshape", withConfiguration: UIImage.SymbolConfiguration(pointSize: 19, weight: .regular)), for: .normal)
+        settingsButton.accessibilityLabel = "Cài đặt nhanh"; settingsButton.layer.cornerRadius = 17
+        configure(clipboardButton, "", "bar-clipboard") { [weak self] in self?.show("clipboard") }
+        clipboardButton.setImage(UIImage(systemName: "doc.on.clipboard", withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .regular)), for: .normal)
+        clipboardButton.accessibilityLabel = "Clipboard"; clipboardButton.layer.cornerRadius = 17
+        [mode,globe,backspace,more,settingsButton,clipboardButton].forEach { addSubview($0) }
         let repeatPress = UILongPressGestureRecognizer(target: self, action: #selector(repeatDelete(_:)))
         repeatPress.minimumPressDuration = Self.backspaceHold; backspace.addGestureRecognizer(repeatPress)
         panel.accessibilityIdentifier = "keyboard-panel"
@@ -404,7 +409,7 @@ final class HexKeyboardView: UIView {
         theme = resolved
         backgroundColor = theme.background
         tintColor = theme.accent
-        for button in [backspace, more, globe] {
+        for button in [backspace, more, globe, settingsButton, clipboardButton] {
             button.tintColor = theme.keyFg; button.setTitleColor(theme.keyFg, for: .normal); button.pressedColor = barPressed
         }
         mode.normalColor = .clear; mode.pressedColor = barPressed; mode.setTitleColor(theme.accent, for: .normal)
@@ -474,11 +479,9 @@ final class HexKeyboardView: UIView {
         line.heightAnchor.constraint(equalToConstant: 20).isActive = true
         candidateStack.addArrangedSubview(line)
     }
-    /// Chưa có gợi ý: thanh hiện lối tắt emoji, clipboard (khi bật) và cài đặt nhanh thay vì để trống.
+    /// Chưa có gợi ý: thanh hiện lối tắt emoji thay vì để trống (cài đặt nhanh và clipboard đã có nút riêng ở góc trái).
     func buildToolbar() {
-        var items: [(String, String, String, (HexKeyboardView) -> Void)] = [("face.smiling", "Emoji", "emoji", { $0.openEmoji() })]
-        if clipboardEnabled { items.append(("doc.on.clipboard", "Clipboard", "clipboard", { $0.show("clipboard") })) }
-        items.append(("gearshape", "Cài đặt nhanh", "settings", { $0.show("settings") }))
+        let items: [(String, String, String, (HexKeyboardView) -> Void)] = [("face.smiling", "Emoji", "emoji", { $0.openEmoji() })]
         slotCount = items.count
         for (symbol, name, id, action) in items {
             let button = slotButton(id: "toolbar-\(id)") { [weak self] in if let self { action(self) } }
@@ -516,7 +519,7 @@ final class HexKeyboardView: UIView {
     }
     func isBackspace(_ code: String) -> Bool { code == "#backspace" || (dialpad && code == "⌫") }
     /// Giá trị lớp 123 hiện thay phím ở ô này, như `SymbolPages.render` của Android: ô chữ, ô số luôn lấy giá trị của trang;
-    /// ô ⚙ ⇧ `,` `.` chỉ lấy khi trang có giá trị, trống thì giữ phím của lớp chữ.
+    /// ô ☺ ⇧ và dấu câu chỉ lấy khi trang có giá trị, trống thì giữ phím (☺ thành 1234).
     func symbolValue(_ code: String, index: Int) -> String? {
         guard page >= 0, editLayer == nil, !dialpad, KeyboardProfile.symbolUsable(code) else { return nil }
         let value = preferences.profile.symbols[page][index]
@@ -573,7 +576,7 @@ final class HexKeyboardView: UIView {
     func decorate(_ button: HexKeyButton, code: String, index: Int) {
         button.setTitle(label(code, index: index), for: .normal)
         button.kind = kind(for: code, index: index)
-        button.hint = ""; button.symbolName = nil; button.hintSymbolName = nil
+        button.hint = ""; button.symbolName = nil
         if dialpad {
             button.hint = Self.dialpadHints[code] ?? ""
             button.symbolName = code == "⌫" ? "delete.left" : code == "\n" ? "return" : nil
@@ -582,10 +585,6 @@ final class HexKeyboardView: UIView {
         if editValue(code, index: index) != nil || symbolValue(code, index: index) != nil { return }
         if editLayer == nil && page < 0 && KeyboardProfile.swipeUsable(code) { button.hint = preferences.profile.swipe[index] }
         switch code {
-        case "#settings":
-            button.symbolName = "gearshape.fill"
-            // Như Android: icon clipboard ở chỗ ký tự vuốt xuống, báo vuốt xuống ⚙ mở lịch sử clipboard.
-            if clipboardEnabled && editLayer == nil { button.hintSymbolName = "doc.on.clipboard" }
         case "#emoji": button.symbolName = page < 0 ? "face.smiling" : nil
         case "#globe": button.symbolName = "globe"
         case "#shift": button.symbolName = capsLocked ? "capslock.fill" : uppercase && inlineDocuments.isEmpty ? "shift.fill" : "shift"
@@ -599,7 +598,6 @@ final class HexKeyboardView: UIView {
         if let value = editValue(code, index: index) { return value }
         if let value = symbolValue(code, index: index) { return pageLabel(value, page: page) }
         switch code {
-        case "#settings": return "⚙"
         case "#symbols": return page >= 0 ? "ABC" : "123"
         case "#emoji": return page >= 0 ? "1234" : "☺"
         case "#globe": return "🌐"
@@ -619,7 +617,6 @@ final class HexKeyboardView: UIView {
             if value == "#page" { page = 1 - page; reloadKeys() } else if !value.isEmpty { type(value) }; return
         }
         switch code {
-        case "#settings": show("settings")
         case "#symbols": page = page < 0 ? 0 : -1; reloadKeys()
         case "#emoji": if page >= 0 { dialpad = true; reloadKeys() } else { openEmoji() }
         case "#globe": onNextKeyboard?()
@@ -808,7 +805,7 @@ final class HexKeyboardView: UIView {
             let code = key.2, dx = point.x - start.x, dy = point.y - start.y
             if held && code == " " { return }
             if editLayer != nil && !held { editCell(index,layer: editLayer!); return }
-            // Ngón cái chạm mép ⚙/123/☺/⇧ rồi lăn sang chữ trước khi nhấc: lần chạm ngắn kết thúc trên chữ gõ chữ đó,
+            // Ngón cái chạm mép 123/☺/⇧ rồi lăn sang chữ trước khi nhấc: lần chạm ngắn kết thúc trên chữ gõ chữ đó,
             // không bật nút chức năng đã chạm lúc đầu (như Android).
             if editLayer == nil && !held && code.hasPrefix("#") && max(abs(dx), abs(dy)) < preferences.configuration.swipeThreshold,
                let target = displayedCell(at: point), target != index, KeyboardProfile.isLetter(preferences.profile.letters[target]) {
@@ -822,9 +819,6 @@ final class HexKeyboardView: UIView {
             }
             // Lớp 123: vuốt trên một ô ký hiệu cũng chỉ gõ ký hiệu đó, không thành chữ hoa hay ký tự vuốt xuống.
             if symbolValue(code, index: index) != nil { activate(code, index: index); return }
-            if held && code == "#settings" { show("settings"); return }
-            // Vuốt xuống phím ⚙ mở lịch sử clipboard (khi bật), như Android.
-            if code == "#settings" && clipboardEnabled && dy >= preferences.configuration.swipeThreshold && abs(dy) > abs(dx) { show("clipboard"); return }
             if KeyboardProfile.isLetter(code) && isGlide(path: path, visited: Array(visited), keyWidth: key.0.bounds.width) && glideAllowed && preferences.configuration.glide && editLayer == nil && inlineDocuments.isEmpty && page < 0 {
                 let width = max(1,key.0.bounds.width)
                 let trace = path.map { "\($0.x / width),\($0.y / width)" }.joined(separator: ";")
@@ -894,7 +888,14 @@ final class HexKeyboardView: UIView {
         invalidateTouchCells()
         let bar = Self.barHeight, pad = Self.pad
         globe.frame = CGRect(x: 4, y: (bar - 34) / 2, width: 40, height: 34)
-        mode.frame = CGRect(x: globe.isHidden ? 4 : 46, y: (bar - 34) / 2, width: 44, height: 34)
+        // ⚙ và clipboard cùng ẩn/hiện với VI/EN (ẩn khi đang mở bảng hay sửa lớp phím); clipboard chỉ khi bật lịch sử.
+        settingsButton.isHidden = mode.isHidden; clipboardButton.isHidden = mode.isHidden || !clipboardEnabled
+        var barLeft: CGFloat = globe.isHidden ? 4 : 46
+        for button in [settingsButton, clipboardButton] {
+            button.frame = CGRect(x: barLeft, y: (bar - 34) / 2, width: 38, height: 34)
+            if !button.isHidden { barLeft += 38 }
+        }
+        mode.frame = CGRect(x: barLeft, y: (bar - 34) / 2, width: 44, height: 34)
         backspace.frame = CGRect(x: bounds.width - 54, y: (bar - 34) / 2, width: 50, height: 34)
         more.frame = CGRect(x: backspace.frame.minX - 40, y: (bar - 34) / 2, width: 40, height: 34)
         // Thanh trên của bảng: ‹ bảng cha | tiêu đề | Xong (trước ⌫ nếu ⌫ đang hiện).

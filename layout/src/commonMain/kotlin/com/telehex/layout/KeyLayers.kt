@@ -45,14 +45,14 @@ object KeyLayers {
     fun isCharCell(code: String): Boolean = KeyCode.isLetter(code) || KeyCode.isDigit(code)
 
     /**
-     * Ô giữ được giá trị của lớp 123: ô chữ, ô số, cùng ô ⚙, ⇧ và `,` `.` — giá trị ở ⚙ ⇧ `,` `.` (nếu có) thay phím của
-     * lớp chữ khi hiện lớp 123 (phím 1/2 ở ô ⚙ hay ⇧, `<` `>` ở trang 2), ô trống thì vẫn là phím của lớp chữ. Các phím
-     * chức năng khác và phím cách lấy từ lớp chữ.
+     * Ô giữ được giá trị của lớp 123: ô chữ, ô số, cùng ô ☺, ⇧ và dấu câu — giá trị ở ☺ ⇧ và dấu câu (nếu có) thay phím
+     * của lớp chữ khi hiện lớp 123 (phím 1/2 ở ô ☺ của tổ ong hay ô ⇧, `<` `>` ở trang 2), ô trống thì vẫn là phím của
+     * lớp 123 (☺ thành 1234) hay lớp chữ. Các phím chức năng khác và phím cách lấy từ lớp chữ.
      */
     fun symbolUsable(code: String): Boolean =
-        isCharCell(code) || code == KeyCode.SETTINGS || code == KeyCode.SHIFT || KeyCode.isPunct(code)
+        isCharCell(code) || code == KeyCode.EMOJI || code == KeyCode.SHIFT || KeyCode.isPunct(code)
 
-    /** [reconcile] lớp 123: giá trị bị che dời sang ô chữ/số trước, chỉ khi hết ô đó mới chiếm ô ⚙ / `,` `.` trống. */
+    /** [reconcile] lớp 123: giá trị bị che dời sang ô chữ/số trước, chỉ khi hết ô đó mới chiếm ô ☺ / ⇧ / dấu câu trống. */
     fun reconcileSymbols(layout: LayoutModel, pages: List<CellGrid>): List<CellGrid> =
         reconcile(layout, pages, ::symbolUsable, ::isCharCell)
 
@@ -130,7 +130,7 @@ object KeyLayers {
     /**
      * Ký tự vuốt xuống của bố cục có hàng số: đã có hàng số nên hàng 1…0 cho ký tự Shift+số như bàn phím máy tính,
      * hàng Q…P cho ngoặc và ký hiệu như Gboard khi bật hàng số (`+` `=` thay `%` `^` đã có ở hàng số), hàng Z…M cho dấu
-     * câu thay cho `@ # & ( )` đã có ở hàng số. Hàng giữa và `,` `.` như mặc định.
+     * câu thay cho `@ # & ( )` đã có ở hàng số. Hàng giữa và `,` `.` như mặc định ([QWERTY_NUM_SWIPE] đổi `.`).
      */
     val QWERTY_NUM_SWIPE_BY_CODE: Map<String, String> = DEFAULT_SWIPE_BY_CODE + mapOf(
         "1" to "!", "2" to "@", "3" to "#", "4" to "$", "5" to "%", "6" to "^", "7" to "&", "8" to "*", "9" to "(", "0" to ")",
@@ -145,10 +145,14 @@ object KeyLayers {
     val HEX7_NUM_SWIPE: CellGrid =
         CellGrid.fromCodes(LayoutModel.HEX7_NUM) { if (KeyCode.isDigit(it)) null else QWERTY_NUM_SWIPE_BY_CODE[it] }
 
-    /** Lớp vuốt xuống của bố cục truyền thống có hàng số ([QWERTY_NUM_SWIPE_BY_CODE]). */
-    val QWERTY_NUM_SWIPE: CellGrid = CellGrid.fromCodes(LayoutModel.QWERTY_NUM) { QWERTY_NUM_SWIPE_BY_CODE[it] }
+    /**
+     * Lớp vuốt xuống của bố cục truyền thống có hàng số ([QWERTY_NUM_SWIPE_BY_CODE]): `!` ở số 1 như bàn phím máy tính
+     * nên `.` ra `` ` `` (lớp vuốt xuống chưa có). Tổ ong có hàng số để trống hàng số nên `.` vẫn ra `!`.
+     */
+    val QWERTY_NUM_SWIPE: CellGrid =
+        CellGrid.fromCodes(LayoutModel.QWERTY_NUM) { (QWERTY_NUM_SWIPE_BY_CODE + ("." to "`"))[it] }
 
-    /** Lớp vuốt xuống của tổ ong 8 cột: chữ và `,` `.` như mặc định, `'` ra `"`; `?` `!` để trống. */
+    /** Lớp vuốt xuống của tổ ong 8 cột: chữ và `,` `.` như mặc định, `'` ra `"`; `?` `:` `;` để trống. */
     val HEX8_SWIPE: CellGrid = CellGrid.fromCodes(LayoutModel.HEX8) { (DEFAULT_SWIPE_BY_CODE + ("'" to "\""))[it] }
 
     /**

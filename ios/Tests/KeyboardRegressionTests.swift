@@ -174,7 +174,7 @@ final class KeyboardRegressionTests: XCTestCase {
         view.frame = CGRect(x: 0,y: 0,width: 402,height: 300); view.layoutIfNeeded()
         var host = "", glides = 0
         view.onKey = { host += $0 }; view.onGlide = { _,_ in glides += 1 }
-        for code in ["#settings","#symbols","#emoji"] {
+        for code in ["#symbols","#emoji"] {
             let key = try XCTUnwrap(view.keys.first { $0.2 == code })
             XCTAssertTrue(key.0.accessibilityCustomActions?.isEmpty ?? true)
             let start = key.0.center, end = CGPoint(x: start.x,y: start.y - 60)

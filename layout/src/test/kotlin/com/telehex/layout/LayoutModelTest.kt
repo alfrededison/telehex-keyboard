@@ -20,7 +20,7 @@ class LayoutModelTest {
         val l = LayoutModel.DEFAULT
         // Hàng 1 sát mép trái, hàng 0 lệch ½ ô: đọc từ trái sang là zigzag giữa hai hàng
         val zigzag = (0 until 7).flatMap { c -> listOf(l[1, c], l[0, c]) }
-        assertEquals(listOf(KeyCode.SETTINGS) + "qwertgyhuiop".map { "$it" } + KeyCode.NUMBERS, zigzag)
+        assertEquals(listOf(KeyCode.NUMBERS) + "qwertgyhuiop".map { "$it" } + KeyCode.BACKSPACE, zigzag)
         assertEquals("asdfjkl".map { "$it" }, l.rows[2])
         assertEquals("zxcvbnm".map { "$it" }, l.rows[3])
         assertEquals(listOf(KeyCode.EMOJI, ",", null, null, null, ".", KeyCode.ENTER), l.rows[4])

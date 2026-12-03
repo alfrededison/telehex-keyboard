@@ -178,7 +178,7 @@ enum SettingsScreens {
 
     static func emoji() -> UIViewController {
         SettingsViewController(title: "Emoji và clipboard") { screen in [
-            Section(header: "Clipboard", footer: "Mở clipboard từ ⚙ trên bàn phím hoặc vuốt xuống phím ⚙: chữ đang chép được lưu lại, chạm để dán. Mục thường tự xoá sau 1 giờ, mục ghim giữ lâu; không vào bản sao lưu; tắt là xoá hết. Cần cho phép Truy cập đầy đủ cho TeleHex (iOS chỉ cho bàn phím đọc clipboard khi có quyền này); bật quyền xong là dùng được. iOS hỏi \"TeleHex muốn dán…\" mỗi lần trừ khi đặt Cài đặt › Ứng dụng › TeleHex › Dán từ ứng dụng khác = Cho phép.", rows: [
+            Section(header: "Clipboard", footer: "Mở clipboard bằng nút clipboard ở góc trái thanh gợi ý hoặc từ ⚙ trên bàn phím: chữ đang chép được lưu lại, chạm để dán. Mục thường tự xoá sau 1 giờ, mục ghim giữ lâu; không vào bản sao lưu; tắt là xoá hết. Cần cho phép Truy cập đầy đủ cho TeleHex (iOS chỉ cho bàn phím đọc clipboard khi có quyền này); bật quyền xong là dùng được. iOS hỏi \"TeleHex muốn dán…\" mỗi lần trừ khi đặt Cài đặt › Ứng dụng › TeleHex › Dán từ ứng dụng khác = Cho phép.", rows: [
                 Row(title: "Lưu lịch sử clipboard", id: "clipboard-history", kind: .toggle(\.clipboardHistory)),
             ]),
             Section(header: "Truy cập đầy đủ", footer: fullAccessHelp, rows: [openFullAccessSettings()]),

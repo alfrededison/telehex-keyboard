@@ -56,7 +56,7 @@ class Hex8NumberRowTest {
         assertEquals(values.size, values.toSet().size)
         val page1 = SymbolPages.render(l, SymbolPages.HEX8_NUM[0])
         assertEquals(row("1 2 3 4 5 6 7 8 9 0"), page1[0])
-        assertEquals(p, page1[2][0]) // phím 1/2 ở ô ⚙
+        assertEquals(p, page1[4][0]) // phím 1/2 ở ô ⇧
         assertEquals(SymbolPages.HEX8_NUM, KeyLayers.reconcileSymbols(l, SymbolPages.HEX8_NUM))
     }
 

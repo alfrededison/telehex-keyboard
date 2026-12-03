@@ -45,7 +45,7 @@ final class KeyboardUITests: XCTestCase {
         XCTAssertEqual(app.textViews["typing-field"].value as? String,"120q")
         XCTAssertLessThan(app.buttons["key-1"].frame.width, app.buttons["key-q"].frame.width)
         XCTAssertLessThanOrEqual(app.buttons["key-1"].frame.maxY, app.buttons["key-q"].frame.minY + 0.5)
-        // Lớp 123: hàng số vẫn là số, phím 1/2 ở ô ⚙.
+        // Lớp 123: hàng số vẫn là số, phím 1/2 ở ô ☺.
         app.buttons["key-#symbols"].recordedTap(in: app)
         app.buttons["key-q"].recordedTap(in: app); app.buttons["key-w"].recordedTap(in: app)
         XCTAssertEqual(app.textViews["typing-field"].value as? String,"120q@+")
@@ -63,9 +63,9 @@ final class KeyboardUITests: XCTestCase {
         openSettings("layout-option-builtin.hex8", in: app)
         backHome(app)
         app.textViews["typing-field"].recordedTap(in: app)
-        // ⇧ ⌫ và ? ! ' là phím riêng. Ô thử không tự viết hoa nên ⇧ làm chữ kế tiếp thành hoa.
-        for key in ["h","o","?","#backspace","!"," ","#shift","z","'"] { app.buttons["key-\(key)"].recordedTap(in: app) }
-        XCTAssertEqual(app.textViews["typing-field"].value as? String,"ho! Z'")
+        // ⇧ ⌫ và ? : ; ' là phím riêng. Ô thử không tự viết hoa nên ⇧ làm chữ kế tiếp thành hoa.
+        for key in ["h","o","?","#backspace",":",";"," ","#shift","z","'"] { app.buttons["key-\(key)"].recordedTap(in: app) }
+        XCTAssertEqual(app.textViews["typing-field"].value as? String,"ho:; Z'")
         // Lục giác giãn dọc: cao hơn lục giác đều cùng bề rộng
         let q = app.buttons["key-q"].frame
         XCTAssertGreaterThan(q.height, q.width * 2 / CGFloat(3).squareRoot() + 2)
@@ -123,8 +123,10 @@ final class KeyboardUITests: XCTestCase {
     func testDialpadSpaceDragDeletesWordsLikeAndroid() {
         let app = preview()
         for key in ["x","i","n"," ","c","h","a","o","f"] { app.buttons["key-\(key)"].recordedTap(in: app) }
-        // 123 rồi 1234: dialpad
-        app.buttons["key-#symbols"].recordedTap(in: app); app.buttons["key-#emoji"].recordedTap(in: app)
+        // Giữ 123: dialpad (ở lớp 123 của tổ ong 7 cột, ô ☺ là phím 1/2 chứ không phải 1234)
+        let numbers = app.buttons["key-#symbols"].frame, screen0 = app.frame
+        let center = CGVector(dx: numbers.midX/screen0.width, dy: numbers.midY/screen0.height)
+        app.recordedSwipe(from: center, to: center, hold: 1.2)
         let space = app.buttons["key- "]
         XCTAssertTrue(space.waitForExistence(timeout: 5))
         let f = space.frame, screen = app.frame
@@ -176,7 +178,7 @@ final class KeyboardUITests: XCTestCase {
         let keyboard = XCUIApplication(bundleIdentifier: "com.telehex.keyboard.extension")
         for _ in 0..<5 where !keyboard.buttons["key-t"].waitForExistence(timeout: 3) { app.buttons["Next keyboard"].recordedTap(in: app) }
         let screen = app.frame
-        for code in ["#settings","#symbols","#emoji"] {
+        for code in ["#symbols","#emoji"] {
             let key = keyboard.buttons["key-\(code)"].frame
             app.recordedSwipe(from: CGVector(dx: key.midX/screen.width,dy: key.midY/screen.height),to: CGVector(dx: key.midX/screen.width,dy: (key.midY - 55)/screen.height),hold: 0.05)
             XCTAssertEqual(app.textViews["typing-field"].value as? String,"")
@@ -195,10 +197,10 @@ final class KeyboardUITests: XCTestCase {
         app.buttons["layout-layer-4"].recordedTap(in: app)
         backHome(app)
         app.textViews["typing-field"].recordedTap(in: app)
-        // Lớp 123 gắn theo ô: đổi chỗ W và R ở lớp chữ không kéo ký hiệu theo. Phím 1/2 ở ô ⚙.
+        // Lớp 123 gắn theo ô: đổi chỗ W và R ở lớp chữ không kéo ký hiệu theo. Phím 1/2 ở ô ☺.
         app.buttons["key-#symbols"].recordedTap(in: app)
         app.buttons["key-q"].recordedTap(in: app)
-        app.buttons["key-#settings"].recordedTap(in: app)
+        app.buttons["key-#emoji"].recordedTap(in: app)
         app.buttons["key-r"].recordedTap(in: app)
         XCTAssertEqual(app.textViews["typing-field"].value as? String,"1`")
         app.buttons["key-#symbols"].recordedTap(in: app)
@@ -234,7 +236,7 @@ final class KeyboardUITests: XCTestCase {
         for key in "dc " { app.buttons["key-\(key)"].recordedTap(in: app) }
         XCTAssertEqual(app.textViews["typing-field"].value as? String,"địa chỉ ")
         // Ẩn danh bật nhanh ngay trên bàn phím.
-        app.buttons["key-#settings"].recordedTap(in: app)
+        app.buttons["bar-settings"].recordedTap(in: app)
         let privacy = app.switches["incognito"]; privacy.recordedTap(in: app)
         XCTAssertEqual(privacy.value as? String,"1")
         app.buttons["close-settings"].recordedTap(in: app)
@@ -243,7 +245,7 @@ final class KeyboardUITests: XCTestCase {
     func testTraditionalProfileShiftAndBackspace() {
         let app = preview()
         XCTAssertFalse(app.buttons["next-keyboard"].exists)
-        app.buttons["key-#settings"].recordedTap(in: app)
+        app.buttons["bar-settings"].recordedTap(in: app)
         panelTap("profile-builtin.qwerty",in: app)
         app.buttons["close-settings"].recordedTap(in: app)
         XCTAssertTrue(app.buttons["key-#shift"].waitForExistence(timeout: 5))
@@ -346,7 +348,7 @@ final class KeyboardUITests: XCTestCase {
         app.buttons["candidate-help"].recordedTap(in: app)
         app.buttons["key-,"].recordedTap(in: app)
         XCTAssertEqual(field.value as? String, "tiếng việ help,")
-        app.buttons["key-#settings"].recordedTap(in: app)
+        app.buttons["bar-settings"].recordedTap(in: app)
         XCTAssertTrue(app.switches["incognito"].waitForExistence(timeout: 5))
         app.buttons["close-settings"].recordedTap(in: app)
         XCTAssertTrue(app.buttons["key-t"].isHittable)

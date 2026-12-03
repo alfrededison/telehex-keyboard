@@ -12,10 +12,10 @@ class KeyPageTest {
 
     @Test
     fun symbolPagePunctuationStaysSymbolKeys() {
-        // Trang 123 của mọi bố cục có ' ! ? ở ô chữ: vẫn là phím ký hiệu (kéo đổi chỗ được), không thành phím dấu câu
+        // Trang 123 của mọi bố cục có ' ! ? : ; ở ô chữ: vẫn là phím ký hiệu (kéo đổi chỗ được), không thành phím dấu câu
         for (p in Profile.BUILT_IN) {
             val symbols = keys(p, Mode.SYMBOLS)
-            for ((cell, k) in symbols) if (k.code in setOf("'", "!", "?") && p.letters[cell.first, cell.second] != k.code)
+            for ((cell, k) in symbols) if (k.code in setOf("'", "!", "?", ":", ";") && p.letters[cell.first, cell.second] != k.code)
                 assertEquals("${p.name} $cell", KeyKind.SYMBOL, k.kind)
         }
     }
@@ -23,7 +23,7 @@ class KeyPageTest {
     @Test
     fun letterLayerPunctuationKeysAreFunctionKeysWithSwipeHints() {
         val abc = keys(Profile.HEX8, Mode.ABC)
-        for (code in listOf(",", ".", "?", "!", "'")) {
+        for (code in listOf(",", ".", "?", "'", ":", ";")) {
             val k = abc.values.single { it.code == code }
             assertEquals(code, KeyKind.FUNCTION, k.kind)
         }

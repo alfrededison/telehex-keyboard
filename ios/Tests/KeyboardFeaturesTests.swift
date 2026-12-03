@@ -59,49 +59,71 @@ final class KeyboardFeaturesTests: XCTestCase {
         XCTAssertTrue(KeyboardProfile.presets.allSatisfy { $0.valid() })
         let hex = KeyboardProfile.presets[0], qwerty = KeyboardProfile.presets[1]
         XCTAssertEqual(hex.spec,.hex7); XCTAssertEqual(qwerty.spec,.qwerty)
-        // Hai hàng trên đọc zigzag ⚙ Q W E R T G Y H U I O P 123.
+        // Hai hàng trên đọc zigzag 123 Q W E R T G Y H U I O P ⌫ (⚙ lên thanh gợi ý từ 0.8.7).
         let zigzag = (0..<7).flatMap { [hex.letters[7 + $0], hex.letters[$0]] }
-        XCTAssertEqual(zigzag.joined(separator: " "),"#settings q w e r t g y h u i o p #symbols")
+        XCTAssertEqual(zigzag.joined(separator: " "),"#symbols q w e r t g y h u i o p #backspace")
+        XCTAssertFalse(KeyboardProfile.presets.contains { $0.letters.contains("#settings") })
         XCTAssertEqual(Array(hex.letters[14..<21]),["a","s","d","f","j","k","l"])
         XCTAssertEqual(Array(qwerty.letters[19..<28]),["#shift","z","x","c","v","b","n","m","#backspace"])
         // Vuốt xuống Q…P ra 1…0 trên cả hai bố cục.
         for profile in [hex,qwerty] {
             XCTAssertEqual("qwertyuiop".map { profile.swipe[profile.letters.firstIndex(of: String($0))!] }.joined(),"1234567890")
         }
-        // Phím 1/2 nằm ở ô ⚙ (tổ ong) và ô ⇧ (truyền thống); trang 2 có < > ở ô , .
-        XCTAssertEqual(hex.symbols[0][hex.letters.firstIndex(of: "#settings")!],"#page")
+        // Phím 1/2 nằm ở ô ☺ (tổ ong 7 cột) và ô ⇧ (truyền thống); trang 2 có < > ở ô , .
+        XCTAssertEqual(hex.symbols[0][hex.letters.firstIndex(of: "#emoji")!],"#page")
         XCTAssertEqual(qwerty.symbols[0][qwerty.letters.firstIndex(of: "#shift")!],"#page")
         for profile in [hex,qwerty] {
             XCTAssertEqual(profile.symbols[1][profile.letters.firstIndex(of: ",")!],"<")
             XCTAssertEqual(profile.symbols[1][profile.letters.firstIndex(of: ".")!],">")
         }
-        XCTAssertEqual(GridSpec.qwerty.count,38); XCTAssertEqual(GridSpec.qwerty.left(20),1.5)
+        XCTAssertEqual(GridSpec.qwerty.count,37); XCTAssertEqual(GridSpec.qwerty.left(20),1.5)
     }
-    func testTraditionalBottomRowHasThreeKeysEachSideOfSpace() {
+    func testTraditionalBottomRowHasAWideEnter() {
         let qwerty = KeyboardProfile.presets[1]
-        XCTAssertEqual(Array(qwerty.letters[28...]),["#symbols","#emoji","#settings"," ","","","",",",".","\n"])
+        XCTAssertEqual(Array(qwerty.letters[28...]),["#symbols","#emoji"," ","","","",",",".","\n"])
         XCTAssertEqual(qwerty.swipe[qwerty.letters.firstIndex(of: ",")!],"?")
-        // Profile riêng lưu đến 0.8.3 (123 ☺ ⚙ , bên trái phím cách) vẫn hợp lệ, không làm hỏng cả cấu hình.
+        // ↵ rộng hai ô, sát mép phải
+        XCTAssertEqual(GridSpec.qwerty.width(36),2); XCTAssertEqual(GridSpec.qwerty.left(36) + GridSpec.qwerty.width(36),10)
+        // Profile riêng lưu đến 0.8.3 (sau khi bỏ ⚙: 123 ☺ , bên trái phím cách) vẫn hợp lệ, không làm hỏng cả cấu hình.
         var old = qwerty; old.id = "mine"; old.name = "Của tôi"
-        old.letters[31...35] = [","," ","","",""]
+        old.letters[30...34] = [","," ","","",""]
         XCTAssertTrue(old.valid())
         var split = qwerty; split.id = "mine"; split.name = "Của tôi"
-        split.letters.swapAt(32,36) // phím cách bị tách đôi
+        split.letters.swapAt(31,35) // phím cách bị tách đôi
         XCTAssertFalse(split.valid())
+    }
+    func testProfilesSavedWithTheSettingsKeyMigrate() {
+        // "Của tôi" chép từ Mặc định và Truyền thống đến 0.8.6: ⚙ còn trong lưới
+        let hex = KeyboardProfile.presets[0], qwerty = KeyboardProfile.presets[1]
+        var oldHex = hex; oldHex.id = "a"; oldHex.name = "A"
+        oldHex.letters[6] = "#symbols"; oldHex.letters[7] = "#settings"
+        oldHex.symbols = hex.symbols.map { page in var p = page; p[7] = "#page"; p[28] = ""; return p }
+        var oldQwerty = qwerty; oldQwerty.id = "b"; oldQwerty.name = "B"
+        oldQwerty.letters = Array(qwerty.letters[..<28]) + ["#symbols","#emoji","#settings"," ","","","",",",".","\n"]
+        oldQwerty.swipe = Array(qwerty.swipe[..<28]) + ["","","","","","","","?","!",""]
+        oldQwerty.symbols = qwerty.symbols.map { Array($0[..<28]) + Array(repeating: "", count: 10) }
+        XCTAssertFalse(oldHex.valid()); XCTAssertFalse(oldQwerty.valid())
+        var config = KeyboardConfiguration(); config.profiles = [oldHex, oldQwerty]; config.activeProfile = "b"
+        config.normalize()
+        XCTAssertTrue(config.valid())
+        XCTAssertEqual(config.profiles[0].letters, hex.letters); XCTAssertEqual(config.profiles[0].symbols, hex.symbols)
+        XCTAssertEqual(config.profiles[1].letters, qwerty.letters); XCTAssertEqual(config.profiles[1].swipe, qwerty.swipe)
+        XCTAssertEqual(config.activeProfile, "b")
     }
     func testNumberRowLayout() {
         let num = KeyboardProfile.presets[2], qwerty = KeyboardProfile.presets[1]
-        XCTAssertEqual(num.id,"builtin.qwertyNum"); XCTAssertEqual(num.spec,.qwertyNum); XCTAssertEqual(GridSpec.qwertyNum.count,48)
+        XCTAssertEqual(num.id,"builtin.qwertyNum"); XCTAssertEqual(num.spec,.qwertyNum); XCTAssertEqual(GridSpec.qwertyNum.count,47)
         XCTAssertTrue(num.valid())
         XCTAssertEqual(Array(num.letters[0..<10]).joined(),"1234567890")
         XCTAssertEqual(Array(num.letters[10...]),qwerty.letters)
         XCTAssertEqual(GridSpec.qwertyNum.left(30),1.5)
+        // Shift+số như bàn phím máy tính; `.` ra `` ` `` vì `!` đã ở số 1
         XCTAssertEqual(Array(num.swipe[0..<10]).joined(),"!@#$%^&*()")
+        XCTAssertEqual(num.swipe[num.letters.firstIndex(of: ".")!],"`")
         XCTAssertEqual(Array(num.swipe[10..<20]).joined(),"+=~|[]<>{}")
-        XCTAssertEqual(num.symbols.map(\.count),[48,48])
+        XCTAssertEqual(num.symbols.map(\.count),[47,47])
         XCTAssertEqual(Array(num.symbols[0][0..<10]).joined(),"1234567890")
         XCTAssertEqual(num.symbols[0][num.letters.firstIndex(of: "#shift")!],"#page")
-        XCTAssertEqual(num.symbols[0][num.letters.firstIndex(of: "#settings")!],"")
         // Mọi ô chữ/số của hai trang đều có ký tự, không trùng nhau; reconcile không đổi gì.
         for page in num.symbols { for (i,code) in num.letters.enumerated() where KeyboardProfile.isCharCell(code) { XCTAssertFalse(page[i].isEmpty, "ô \(i)") } }
         let values = num.symbols.flatMap { $0 }.filter { !$0.isEmpty && $0 != "#page" }
@@ -119,18 +141,19 @@ final class KeyboardFeaturesTests: XCTestCase {
         let hex8 = KeyboardProfile.presets[4], hex = KeyboardProfile.presets[0]
         XCTAssertEqual(hex8.id,"builtin.hex8"); XCTAssertEqual(hex8.spec,.hex8); XCTAssertEqual(GridSpec.hex8.count,40)
         XCTAssertTrue(hex8.valid())
-        // Hàng Q, W, A giữ đúng ô của Mặc định; hàng Z có ⇧ ở đầu; ⌫ sau L
+        // Hàng Q, W, A giữ đúng ô của Mặc định; hàng Z có ⇧ ở đầu; 123 và ⌫ như Mặc định; `:` `;` cuối hàng W, A
         for row in 0..<3 { for column in 0..<7 {
             let code = hex.letters[row * 7 + column]
             if KeyboardProfile.isLetter(code) { XCTAssertEqual(hex8.letters[row * 8 + column], code) }
         } }
         XCTAssertEqual(Array(hex8.letters[24..<32]),["#shift","z","x","c","v","b","n","m"])
-        XCTAssertEqual(hex8.letters[23],"#backspace")
+        XCTAssertEqual(hex8.letters[7],"#backspace"); XCTAssertEqual(hex8.letters[8],"#symbols")
+        XCTAssertEqual(hex8.letters[15],":"); XCTAssertEqual(hex8.letters[23],";"); XCTAssertFalse(hex8.letters.contains("!"))
         // Lục giác giãn dọc: lưới cao bằng tổ ong 7 cột ở cùng bề ngang
         XCTAssertEqual(GridSpec.hex8.hexHeight / GridSpec.hex8.span,GridSpec.hex7.hexHeight / GridSpec.hex7.span,accuracy: 1e-6)
         XCTAssertEqual(hex8.swipe[hex8.letters.firstIndex(of: "'")!],"\"")
-        for code in ["?","!","'"] { XCTAssertTrue(KeyboardProfile.swipeUsable(code) && KeyboardProfile.symbolUsable(code)) }
-        XCTAssertEqual(hex8.symbols[0][hex8.letters.firstIndex(of: "#settings")!],"#page")
+        for code in ["?","'",":",";"] { XCTAssertTrue(KeyboardProfile.swipeUsable(code) && KeyboardProfile.symbolUsable(code)) }
+        XCTAssertEqual(hex8.symbols[0][hex8.letters.firstIndex(of: "#shift")!],"#page")
         // Trang 1 đã có `?` ở ô M: ô `?` mang `…` để không hiện `?` hai lần; trang 2 để trống, hiện `?` của lớp chữ
         XCTAssertEqual(hex8.symbols[0][hex8.letters.firstIndex(of: "?")!],"…")
         XCTAssertEqual(hex8.symbols[1][hex8.letters.firstIndex(of: "?")!],"")
@@ -152,11 +175,11 @@ final class KeyboardFeaturesTests: XCTestCase {
         XCTAssertEqual(Array(num.swipe[0..<10]),Array(repeating: "", count: 10))
         XCTAssertEqual(num.swipe[num.letters.firstIndex(of: "q")!],"+"); XCTAssertEqual(num.swipe[num.letters.firstIndex(of: "p")!],"}")
         XCTAssertEqual(num.swipe[num.letters.firstIndex(of: "z")!],"@")
-        XCTAssertEqual(num.symbols[0][num.letters.firstIndex(of: "#settings")!],"#page")
+        XCTAssertEqual(num.symbols[0][num.letters.firstIndex(of: "#shift")!],"#page")
         for page in num.symbols { for (i,code) in num.letters.enumerated() where KeyboardProfile.isCharCell(code) { XCTAssertFalse(page[i].isEmpty, "ô \(i)") } }
         let values = num.symbols.flatMap { $0 }.filter { !$0.isEmpty && $0 != "#page" }
         XCTAssertEqual(values.count,Set(values).count)
-        for code in ["'","!","?"] { XCTAssertFalse(num.symbols[0].contains(code)) } // ô dấu câu trống hiện dấu đó, không trùng
+        for code in ["'",";","?"] { XCTAssertFalse(num.symbols[0].contains(code)) } // ô dấu câu trống hiện dấu đó, không trùng
         var reconciled = num; reconciled.reconcile(); XCTAssertEqual(reconciled,num)
     }
     func testHexNumberRowLayout() {
@@ -174,7 +197,7 @@ final class KeyboardFeaturesTests: XCTestCase {
         XCTAssertEqual(hexNum.swipe[hexNum.letters.firstIndex(of: "q")!],"+")
         XCTAssertEqual(hexNum.symbols.map(\.count),[45,45])
         XCTAssertEqual(Array(hexNum.symbols[0][0..<10]).joined(),"1234567890")
-        XCTAssertEqual(hexNum.symbols[0][hexNum.letters.firstIndex(of: "#settings")!],"#page")
+        XCTAssertEqual(hexNum.symbols[0][hexNum.letters.firstIndex(of: "#emoji")!],"#page")
         for page in hexNum.symbols { for (i,code) in hexNum.letters.enumerated() where KeyboardProfile.isCharCell(code) { XCTAssertFalse(page[i].isEmpty, "ô \(i)") } }
         let values = hexNum.symbols.flatMap { $0 }.filter { !$0.isEmpty && $0 != "#page" }
         XCTAssertEqual(values.count,Set(values).count)
@@ -184,12 +207,12 @@ final class KeyboardFeaturesTests: XCTestCase {
     func testReconcileMovesSymbolsOffFunctionKeysToLetterCellsFirst() {
         var profile = KeyboardProfile.presets[0]
         profile.id = "mine"; profile.name = "Của tôi"
-        let settings = profile.letters.firstIndex(of: "#settings")!, emoji = profile.letters.firstIndex(of: "#emoji")!
-        profile.letters.swapAt(settings,emoji); profile.reconcile()
+        let numbers = profile.letters.firstIndex(of: "#symbols")!, emoji = profile.letters.firstIndex(of: "#emoji")!
+        profile.letters.swapAt(numbers,emoji); profile.reconcile()
         XCTAssertTrue(profile.valid())
-        // ☺ không giữ được giá trị lớp 123. Ô chữ đều đã có ký hiệu nên phím 1/2 sang ô trống còn dùng được: ô ⚙ mới.
-        XCTAssertEqual(profile.symbols[0][settings],"")
-        XCTAssertEqual(profile.symbols[0][emoji],"#page")
+        // 123 không giữ được giá trị lớp 123. Ô chữ đều đã có ký hiệu nên phím 1/2 sang ô trống còn dùng được: ô ☺ mới.
+        XCTAssertEqual(profile.symbols[0][emoji],"")
+        XCTAssertEqual(profile.symbols[0][numbers],"#page")
         XCTAssertEqual(profile.symbols[0].filter { $0 == "#page" }.count,1)
     }
     func testRemovedPresetFallsBackToDefaultInsteadOfResettingSettings() throws {

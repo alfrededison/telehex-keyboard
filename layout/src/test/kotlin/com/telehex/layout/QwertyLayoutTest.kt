@@ -16,8 +16,8 @@ class QwertyLayoutTest {
         assertEquals("qwertyuiop".map { "$it" }, q.rows[0])
         assertEquals("asdfghjkl".map { "$it" }, q.rows[1])
         assertEquals(listOf(KeyCode.SHIFT) + "zxcvbnm".map { "$it" } + KeyCode.BACKSPACE, q.rows[2])
-        // Ba phím nhỏ mỗi bên phím cách
-        assertEquals(listOf(KeyCode.NUMBERS, KeyCode.EMOJI, KeyCode.SETTINGS, null, null, null, null, ",", ".", KeyCode.ENTER), q.rows[3])
+        // 123 ☺ bên trái phím cách, `,` `.` và ↵ rộng hai ô bên phải
+        assertEquals(listOf(KeyCode.NUMBERS, KeyCode.EMOJI, null, null, null, null, ",", ".", KeyCode.ENTER), q.rows[3])
         assertNull(q.validate())
     }
 
@@ -29,6 +29,31 @@ class QwertyLayoutTest {
         assertEquals(GridSpec.QWERTY_NUM, LayoutModel.QWERTY_NUM.spec)
         assertEquals(GridSpec.QWERTY_NUM, CellGrid(KeyLayers.QWERTY_NUM_SWIPE.rows).spec)
         assertNull(GridSpec.of(listOf(10, 9, 10, 9)))
+        // Lưới đến 0.8.6 (hàng cuối 10 ô) không còn khớp kiểu nào: phải qua LegacySettingsKey
+        assertNull(GridSpec.of(listOf(10, 9, 9, 10)))
+    }
+
+    @Test
+    fun enterIsTwoCellsWide() {
+        for (spec in listOf(GridSpec.QWERTY, GridSpec.QWERTY_NUM)) {
+            val last = spec.rows - 1
+            assertEquals(2f, spec.width(last, 8))
+            assertEquals(1f, spec.width(last, 7))
+            assertEquals(spec.span, spec.right(last, 8))
+            assertEquals(9f, spec.centerX(last, 8))
+            // ↵ kề cả O, P… hàng trên nó (Z…M: chỉ ⌫ và M nằm trên ↵)
+            assertTrue(spec.neighborCells(last, 8).containsAll(listOf(last - 1 to 8, last - 1 to 7)))
+        }
+        val g = RectGeometry(1000f, 0f, 0f, 0f, 1000f, spec = GridSpec.QWERTY)
+        val enter = g.keyShape(3, 8, 1) as KeyShape.RoundRect
+        assertEquals(800f, enter.left, 0.01f)
+        assertEquals(1000f, enter.right, 0.01f)
+        assertEquals(900f, g.keyCenter(3, 8, 1).x, 0.01f)
+        // Chạm bất kỳ đâu trên ↵ (cả nửa phải) đều nhận ↵; ranh giới với `.` ở mép giữa hai phím
+        val y = g.centerY(3)
+        assertEquals(3 to 8, g.cellAt(990f, y))
+        assertEquals(3 to 8, g.cellAt(810f, y))
+        assertEquals(3 to 7, g.cellAt(790f, y))
     }
 
     @Test(expected = IllegalArgumentException::class)
@@ -44,11 +69,11 @@ class QwertyLayoutTest {
 
     @Test
     fun customProfileWithTheOldSpacePositionStaysValid() {
-        // Profile riêng lưu đến 0.8.3: 123 ☺ ⚙ `,` bên trái phím cách
-        val old = LayoutModel(q.rows.take(3) + listOf(listOf(KeyCode.NUMBERS, KeyCode.EMOJI, KeyCode.SETTINGS, ",", null, null, null, null, ".", KeyCode.ENTER)))
+        // Profile riêng lưu đến 0.8.3 (123 ☺ ⚙ `,` bên trái phím cách) sau khi bỏ ⚙: 123 ☺ `,` rồi phím cách
+        val old = LayoutModel(q.rows.take(3) + listOf(listOf(KeyCode.NUMBERS, KeyCode.EMOJI, ",", null, null, null, null, ".", KeyCode.ENTER)))
         assertNull(old.validate())
         // Đặt lại lớp vuốt xuống về bản mới: `?` dưới phím cách dời về ô `,`
-        assertEquals("?", KeyLayers.reconcile(old, listOf(KeyLayers.QWERTY_SWIPE), KeyLayers::swipeUsable).single()[3, 3])
+        assertEquals("?", KeyLayers.reconcile(old, listOf(KeyLayers.QWERTY_SWIPE), KeyLayers::swipeUsable).single()[3, 2])
     }
 
     @Test
@@ -85,31 +110,31 @@ class QwertyLayoutTest {
     @Test
     fun swipeDigitsSitUnderTheTopRow() {
         "qwertyuiop".forEachIndexed { i, ch -> assertEquals("${(i + 1) % 10}", KeyLayers.QWERTY_SWIPE[0, i]) }
-        assertEquals("?", KeyLayers.QWERTY_SWIPE[3, 7])
-        assertEquals("!", KeyLayers.QWERTY_SWIPE[3, 8])
+        assertEquals("?", KeyLayers.QWERTY_SWIPE[3, 6])
+        assertEquals("!", KeyLayers.QWERTY_SWIPE[3, 7])
     }
 
     @Test
     fun symbolPagesPutPageOnShiftAndDialpadOnEmoji() {
         val p = KeyCode.PAGE
-        val bottom = { set: String, comma: String, dot: String ->
-            listOf(KeyCode.NUMBERS, KeyCode.DIAL, set, null, null, null, null, comma, dot, KeyCode.ENTER)
+        val bottom = { comma: String, dot: String ->
+            listOf(KeyCode.NUMBERS, KeyCode.DIAL, null, null, null, null, comma, dot, KeyCode.ENTER)
         }
         assertEquals(
             listOf(
                 row("1 2 3 4 5 6 7 8 9 0"),
                 row("@ # $ _ & - + ( )"),
-                listOf(p) + row("* \" ' : ; ! ?") + KeyCode.BACKSPACE,
-                bottom("/", ",", "."),
+                listOf(p) + row("* \" ' : / ! ?") + KeyCode.BACKSPACE,
+                bottom(",", "."),
             ),
             SymbolPages.render(q, SymbolPages.QWERTY[0]),
         )
         assertEquals(
             listOf(
-                row("~ ` | • √ π ÷ × § ∆"),
+                row("~ ` | • √ π ÷ × § \\"),
                 row("£ ₫ € ¥ ^ ° = { }"),
-                listOf(p) + row("% © ® ™ ✓ [ ]") + KeyCode.BACKSPACE,
-                bottom("\\", "<", ">"),
+                listOf(p) + row("% © ® ; ✓ [ ]") + KeyCode.BACKSPACE,
+                bottom("<", ">"),
             ),
             SymbolPages.render(q, SymbolPages.QWERTY[1]),
         )
@@ -140,22 +165,26 @@ class QwertyLayoutTest {
     @Test
     fun numberRowSwipeGivesShiftedSymbols() {
         val s = KeyLayers.QWERTY_NUM_SWIPE
+        // Shift+số như bàn phím máy tính; `.` ra `` ` `` vì `!` đã ở số 1
         assertEquals(row("! @ # $ % ^ & * ( )"), s.rows[0])
         assertEquals(row("+ = ~ | [ ] < > { }"), s.rows[1])
-        assertEquals("?", s[4, 7])
-        assertEquals("!", s[4, 8])
+        assertEquals("?", s[4, 6])
+        assertEquals("`", s[4, 7])
+        assertEquals("!", KeyLayers.HEX7_NUM_SWIPE.rows.last()[LayoutModel.HEX7_NUM.rows.last().indexOf(".")])
+        val values = s.rows.flatten().filter { it.isNotEmpty() }
+        assertEquals(values.size, values.toSet().size)
         assertTrue(LayoutModel.QWERTY_NUM.rows[0].all { KeyLayers.swipeUsable(it!!) && KeyLayers.symbolUsable(it) })
     }
 
     @Test
-    fun numberRowSymbolPagesKeepSettingsAndDigits() {
+    fun numberRowSymbolPagesKeepDigits() {
         val p = KeyCode.PAGE
         val n = LayoutModel.QWERTY_NUM
         val page1 = SymbolPages.render(n, SymbolPages.QWERTY_NUM[0])
         assertEquals(row("1 2 3 4 5 6 7 8 9 0"), page1[0])
         assertEquals(row("@ # $ _ & - + ( ) /"), page1[1])
         assertEquals(listOf(p) + row("\\ < > [ ] { }") + KeyCode.BACKSPACE, page1[3])
-        assertEquals(listOf(KeyCode.NUMBERS, KeyCode.DIAL, KeyCode.SETTINGS, null, null, null, null, ",", ".", KeyCode.ENTER), page1[4])
+        assertEquals(listOf(KeyCode.NUMBERS, KeyCode.DIAL, null, null, null, null, ",", ".", KeyCode.ENTER), page1[4])
         val values = SymbolPages.QWERTY_NUM.flatMap { g -> g.rows.flatten() }.filter { it.isNotEmpty() && it != p }
         assertEquals(values.size, values.toSet().size)
         // Mọi ô chữ/số của hai trang đều có ký tự

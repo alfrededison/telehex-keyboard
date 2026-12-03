@@ -8,7 +8,9 @@ import com.telehex.layout.CellGrid
 import com.telehex.layout.KeyCode
 import com.telehex.layout.KeyLayers
 import com.telehex.layout.LayoutModel
+import com.telehex.layout.LegacySettingsKey
 import com.telehex.layout.Profile
+import com.telehex.layout.RawLayers
 import com.telehex.layout.SymbolPages
 import org.json.JSONArray
 import org.json.JSONObject
@@ -20,7 +22,7 @@ class PrefsMigrationTest : InstrumentationTestCase() {
     /** Bố cục mặc định đến 0.7.0 cùng hai lớp mặc định của nó. */
     private val legacy = LayoutModel(
         listOf(
-            listOf("w", "r", "y", KeyCode.SETTINGS, "u", "o", KeyCode.NUMBERS),
+            listOf("w", "r", "y", LegacySettingsKey.CODE, "u", "o", KeyCode.NUMBERS),
             listOf("q", "e", "t", "f", "h", "i", "p"),
             listOf("a", "s", "d", "g", "j", "k", "l"),
             listOf("z", "x", "c", "v", "b", "n", "m"),
@@ -30,6 +32,12 @@ class PrefsMigrationTest : InstrumentationTestCase() {
     private val legacySwipe = KeyLayers.pinDigits(CellGrid.fromCodes(legacy) { KeyLayers.DEFAULT_SWIPE_BY_CODE[it] })
     private val legacySymbols = SymbolPages.fromLetters(legacy).let { listOf(KeyLayers.pinDigits(it[0]), it[1]) }
     private val legacyProfile = Profile("", legacy, legacySwipe, legacySymbols)
+
+    /** [p] sau khi bỏ ⚙ khỏi lưới (0.8.7), như lúc đọc ra. */
+    private fun migrated(p: Profile): Profile =
+        LegacySettingsKey.migrate(RawLayers(p.letters.rows, p.swipe.rows, p.symbols.map { it.rows })).let {
+            Profile(p.name, LayoutModel(it.letters), CellGrid(it.swipe), it.symbols.map(::CellGrid)).reconciled()
+        }
 
     private fun raw() = instrumentation.targetContext.getSharedPreferences(file, Context.MODE_PRIVATE)
 
@@ -90,8 +98,8 @@ class PrefsMigrationTest : InstrumentationTestCase() {
         val p = prefs()
         p.ensureProfiles()
         assertEquals(Profile.MINE, p.activeProfile.name)
-        assertTrue(p.userProfiles.single().sameLayers(legacyProfile))
-        assertLive(legacyProfile, p)
+        assertTrue(p.userProfiles.single().sameLayers(migrated(legacyProfile)))
+        assertLive(migrated(legacyProfile), p)
     }
 
     fun testUserProfileIsLeftAlone() {
@@ -101,8 +109,8 @@ class PrefsMigrationTest : InstrumentationTestCase() {
         val p = prefs()
         p.ensureProfiles()
         assertEquals(mine.name, p.activeProfile.name)
-        assertTrue(p.userProfiles.single().sameLayers(mine))
-        assertLive(mine, p)
+        assertTrue(p.userProfiles.single().sameLayers(migrated(mine)))
+        assertLive(migrated(mine), p)
     }
 
     fun testRestoringADefaultBackupMovesToTheNewDefault() {
@@ -141,8 +149,8 @@ class PrefsMigrationTest : InstrumentationTestCase() {
         val p = prefs()
         p.ensureProfiles()
         assertEquals("truyền thống 2", p.activeProfile.name)
-        assertTrue(p.userProfiles.single().sameLayers(mine))
-        assertLive(mine, p)
+        assertTrue(p.userProfiles.single().sameLayers(migrated(mine)))
+        assertLive(migrated(mine), p)
     }
 
     fun testRestoringABackupWithAShadowedNameKeepsTheUserLayers() {
@@ -156,7 +164,71 @@ class PrefsMigrationTest : InstrumentationTestCase() {
         val p = prefs()
         p.importJson(backup.toString())
         assertEquals("${Profile.QWERTY.name} 2", p.activeProfile.name)
+        assertLive(migrated(mine), p)
+    }
+
+    fun testOldTraditionalProfileDropsTheSettingsCellAndKeepsTouchOffsets() {
+        // "Của tôi" chép từ Truyền thống đến 0.8.6: hàng cuối 10 ô 123 ☺ ⚙ · cách · , . ↵, `/` ở ô ⚙ của trang 1
+        val q = Profile.QWERTY
+        val bottom = JSONArray(listOf(KeyCode.NUMBERS, KeyCode.EMOJI, LegacySettingsKey.CODE, null, null, null, null, ",", ".", KeyCode.ENTER)
+            .map { it ?: JSONObject.NULL })
+        val letters = JSONArray(q.letters.rows.take(3).map { JSONArray(it) } + bottom).toString()
+        fun old(g: CellGrid, settingsValue: String) = JSONArray(g.rows.take(3).map { JSONArray(it) } +
+            JSONArray(g.rows[3].take(2) + settingsValue + g.rows[3].drop(2)))
+        val swipe = JSONArray(listOf(old(q.swipe, ""))).toString()
+        val symbols = JSONArray(listOf(old(q.symbols[0], "/"), old(q.symbols[1], "\\"))).toString()
+        raw().edit()
+            .putString(Prefs.KEY_LAYOUT, letters).putString(Prefs.KEY_SWIPE_GRID, swipe).putString(Prefs.KEY_SYMBOL_PAGES, symbols)
+            .putString(Prefs.KEY_PROFILES, JSONArray(listOf(JSONObject().put("name", "Của tôi").put("letters", letters)
+                .put("swipe", swipe).put("symbols", symbols))).toString())
+            .putString(Prefs.KEY_ACTIVE_PROFILE, "Của tôi")
+            .putString(Prefs.KEY_TOUCH_OFFSETS, JSONObject().put("a", JSONArray(listOf(1.0, 2.0))).toString())
+            .putString(Prefs.KEY_OFFSETS_LAYOUT, letters)
+            .commit()
+        val p = prefs()
+        p.ensureProfiles()
+        val mine = p.userProfiles.single()
+        assertEquals("Của tôi", p.activeProfile.name)
+        assertEquals(q.letters.rows, mine.letters.rows)
+        assertEquals(q.swipe, mine.swipe)
         assertLive(mine, p)
+        assertTrue(p.offsetsStampedOnLayout())
+        assertNotNull(p.touchOffsets["a"])
+        assertFalse(raw().all.values.any { "${it}".contains(LegacySettingsKey.CODE) })
+    }
+
+    fun testDefaultUserOn086MovesToTheNewDefault() {
+        // "Mặc định" đến 0.8.6: ⚙ đầu hàng W, 123 cuối hàng Q
+        val old = Profile.DEFAULT.letters.rows.mapIndexed { r, row ->
+            when (r) {
+                0 -> row.dropLast(1) + KeyCode.NUMBERS
+                1 -> listOf(LegacySettingsKey.CODE) + row.drop(1)
+                else -> row
+            }
+        }
+        raw().edit().putString(Prefs.KEY_LAYOUT, LayoutModel(old).toJson())
+            .putString(Prefs.KEY_SWIPE_GRID, grids(listOf(Profile.DEFAULT.swipe)))
+            .putString(Prefs.KEY_ACTIVE_PROFILE, Profile.DEFAULT.name).commit()
+        val p = prefs()
+        p.ensureProfiles()
+        assertLive(Profile.DEFAULT, p)
+    }
+
+    fun testBrokenProfileWithTheSettingsKeyBecomesTheBuiltInLayers() {
+        // Hai ⚙ (dữ liệu hỏng): không chuyển được thì thành ba lớp có sẵn, không để lại ô ⚙ chết
+        val rows = JSONArray(Profile.DEFAULT.letters.rows.mapIndexed { r, row ->
+            JSONArray(if (r <= 1) listOf(LegacySettingsKey.CODE) + row.drop(1) else row)
+        }).toString()
+        val profile = JSONObject().put("name", "Long").put("letters", rows)
+            .put("swipe", grids(listOf(Profile.DEFAULT.swipe))).put("symbols", grids(Profile.DEFAULT.symbols))
+        raw().edit().putString(Prefs.KEY_LAYOUT, rows).putString(Prefs.KEY_PROFILES, JSONArray(listOf(profile)).toString())
+            .putString(Prefs.KEY_ACTIVE_PROFILE, "Long").commit()
+        val p = prefs()
+        p.ensureProfiles()
+        assertEquals("Long", p.activeProfile.name)
+        assertTrue(p.userProfiles.single().sameLayers(Profile.DEFAULT))
+        assertLive(Profile.DEFAULT, p)
+        assertFalse(raw().all.values.any { "${it}".contains(LegacySettingsKey.CODE) })
     }
 
     fun testTraditionalProfileStoresItsOwnGrid() {

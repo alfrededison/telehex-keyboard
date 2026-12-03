@@ -1,13 +1,12 @@
 package com.telehex.layout
 
 /**
- * Mã phím trong lưới. Chữ thường `a`..`z`, số `0`..`9` (hàng số), dấu câu ([PUNCT]: `,` `.`, và `?` `!` `'` của tổ ong 8 cột),
- * hoặc mã chức năng bắt đầu bằng `#`.
+ * Mã phím trong lưới. Chữ thường `a`..`z`, số `0`..`9` (hàng số), dấu câu ([PUNCT]: `,` `.`, và `?` `'` `:` `;` của tổ ong
+ * 8 cột), hoặc mã chức năng bắt đầu bằng `#`.
  */
 object KeyCode {
     const val EMOJI = "#emoji"
     const val NUMBERS = "#123"
-    const val SETTINGS = "#set"
     const val ENTER = "#enter"
     const val PAGE = "#page"
     const val ABC = "#abc"
@@ -19,8 +18,11 @@ object KeyCode {
     fun isLetter(code: String): Boolean = code.length == 1 && code[0] in 'a'..'z'
     fun isDigit(code: String): Boolean = code.length == 1 && code[0] in '0'..'9'
 
-    /** Dấu câu có phím riêng ở lớp chữ: chạm gõ đúng dấu, vuốt xuống gõ ký tự vuốt xuống, giữ được giá trị lớp 123. */
-    val PUNCT: Set<String> = setOf(",", ".", "?", "!", "'")
+    /**
+     * Dấu câu có phím riêng ở lớp chữ: chạm gõ đúng dấu, vuốt xuống gõ ký tự vuốt xuống, giữ được giá trị lớp 123. `!` không
+     * còn ở bố cục có sẵn nào (từ 0.8.7) nhưng vẫn là dấu câu cho profile riêng giữ phím đó.
+     */
+    val PUNCT: Set<String> = setOf(",", ".", "?", "!", "'", ":", ";")
 
     fun isPunct(code: String): Boolean = code in PUNCT
     fun isFunction(code: String): Boolean = code.startsWith("#")
@@ -50,7 +52,7 @@ class LayoutModel(val rows: List<List<String?>>) {
     }
 
     /**
-     * Ràng buộc khi lưu: đủ 26 chữ, mỗi phím xuất hiện đúng một lần, có 123 và ⚙.
+     * Ràng buộc khi lưu: đủ 26 chữ, mỗi phím xuất hiện đúng một lần, có 123 và ↵.
      * @return thông báo lỗi, hoặc null nếu hợp lệ.
      */
     fun validate(): String? {
@@ -59,7 +61,6 @@ class LayoutModel(val rows: List<List<String?>>) {
         if (letters.toSet().size != 26) return "Cần đủ 26 chữ cái"
         if (codes.size != codes.toSet().size) return "Mỗi phím chỉ xuất hiện một lần"
         if (KeyCode.NUMBERS !in codes) return "Thiếu phím 123"
-        if (KeyCode.SETTINGS !in codes) return "Thiếu phím ⚙"
         if (KeyCode.ENTER !in codes) return "Thiếu phím ↵"
         val n = spec.spaceCells
         if (rows.flatten().count { it == null } != n) return "Chỉ có $n ô thuộc phím cách"
@@ -84,14 +85,14 @@ class LayoutModel(val rows: List<List<String?>>) {
 
     companion object {
         /**
-         * Gần QWERTY nhất trên lưới 7 cột: hai hàng trên đọc zigzag `⚙ Q W E R T G Y H U I O P 123` (⚙ sát mép trái,
+         * Gần QWERTY nhất trên lưới 7 cột: hai hàng trên đọc zigzag `123 Q W E R T G Y H U I O P ⌫` (123 sát mép trái,
          * U I O P zigzag ở góc phải), hàng giữa `A S D F` bên trái và `J K L` thẳng hàng bên phải; G H lên hai hàng
-         * trên vì hàng giữa chỉ có 7 ô.
+         * trên vì hàng giữa chỉ có 7 ô. Đến 0.8.6 ô của 123 là ⚙ và ô của ⌫ là 123: ⚙ lên thanh gợi ý vì hay bị chạm nhầm.
          */
         val DEFAULT: LayoutModel = LayoutModel(
             listOf(
-                listOf("q", "e", "t", "y", "u", "o", KeyCode.NUMBERS),
-                listOf(KeyCode.SETTINGS, "w", "r", "g", "h", "i", "p"),
+                listOf("q", "e", "t", "y", "u", "o", KeyCode.BACKSPACE),
+                listOf(KeyCode.NUMBERS, "w", "r", "g", "h", "i", "p"),
                 listOf("a", "s", "d", "f", "j", "k", "l"),
                 listOf("z", "x", "c", "v", "b", "n", "m"),
                 listOf(KeyCode.EMOJI, ",", null, null, null, ".", KeyCode.ENTER),
@@ -112,11 +113,11 @@ class LayoutModel(val rows: List<List<String?>>) {
         )
 
         /**
-         * Hàng cuối của bố cục truyền thống: ba phím nhỏ 123 ☺ ⚙ bên trái phím cách 4 ô, ba phím `,` `.` ↵ bên phải
-         * (đến 0.8.3 phím cách lệch phải: 123 ☺ ⚙ `,` bên trái).
+         * Hàng cuối của bố cục truyền thống: 123 ☺ bên trái phím cách 4 ô, `,` `.` và ↵ rộng hai ô bên phải
+         * ([GridSpec.QWERTY]). Đến 0.8.6 có thêm ⚙ sau ☺ và ↵ rộng một ô; đến 0.8.3 phím cách lệch phải (123 ☺ ⚙ `,` bên trái).
          */
         private val QWERTY_BOTTOM_ROW: List<String?> =
-            listOf(KeyCode.NUMBERS, KeyCode.EMOJI, KeyCode.SETTINGS, null, null, null, null, ",", ".", KeyCode.ENTER)
+            listOf(KeyCode.NUMBERS, KeyCode.EMOJI, null, null, null, null, ",", ".", KeyCode.ENTER)
 
         /** Truyền thống: đúng thứ tự QWERTY. */
         val QWERTY: LayoutModel = LayoutModel(QWERTY_LETTER_ROWS + listOf(QWERTY_BOTTOM_ROW))
@@ -126,13 +127,14 @@ class LayoutModel(val rows: List<List<String?>>) {
 
         /**
          * Tổ ong 8 cột: lưới [DEFAULT] thêm cột phải. Chữ hàng Q, W, A giữ đúng chỗ; hàng Z nhường ô đầu cho ⇧ nên Z…M
-         * dịch phải một ô (Z nằm giữa A và S như QWERTY). ⌫ sau L, `'` `!` ở cột thêm của hai hàng trên, `?` cạnh `.`.
+         * dịch phải một ô (Z nằm giữa A và S như QWERTY). 123 và ⌫ như [DEFAULT]; `'` `:` `;` ở cột thêm của ba hàng trên,
+         * `?` cạnh `.`. Đến 0.8.6: ⚙ ở ô 123, 123 ở ô ⌫, `!` ở ô `:` (trùng ký tự vuốt xuống của `.`), ⌫ ở ô `;`.
          */
         val HEX8: LayoutModel = LayoutModel(
             listOf(
-                listOf("q", "e", "t", "y", "u", "o", "'", KeyCode.NUMBERS),
-                listOf(KeyCode.SETTINGS, "w", "r", "g", "h", "i", "p", "!"),
-                listOf("a", "s", "d", "f", "j", "k", "l", KeyCode.BACKSPACE),
+                listOf("q", "e", "t", "y", "u", "o", "'", KeyCode.BACKSPACE),
+                listOf(KeyCode.NUMBERS, "w", "r", "g", "h", "i", "p", ":"),
+                listOf("a", "s", "d", "f", "j", "k", "l", ";"),
                 listOf(KeyCode.SHIFT, "z", "x", "c", "v", "b", "n", "m"),
                 listOf(KeyCode.EMOJI, ",", null, null, null, ".", "?", KeyCode.ENTER),
             )

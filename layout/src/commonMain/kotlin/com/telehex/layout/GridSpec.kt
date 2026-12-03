@@ -20,6 +20,8 @@ enum class GridSpec(
     val widths: List<Float> = List(lefts.size) { 1f },
     /** Độ giãn dọc của lục giác từng hàng: chiều cao = bề rộng · 2/√3 · độ giãn. 1 = lục giác đều. */
     val stretches: List<Float> = List(lefts.size) { 1f },
+    /** Ô rộng hơn các ô khác cùng hàng (theo bề rộng ô thường): ↵ của lưới truyền thống rộng 2 ô. */
+    val wideCells: Map<Pair<Int, Int>, Float> = emptyMap(),
 ) {
     /** Tổ ong 7 cột: 5 hàng lục giác đều lệch xen kẽ ½ ô; phím cách 3 ô giữa hàng cuối. */
     HEX7(HEX_ROWS, 7.5f, 4, 3, Shape.HEX),
@@ -47,12 +49,15 @@ enum class GridSpec(
 
     /**
      * Truyền thống: 4 hàng phím chữ nhật. Q…P đủ 10 ô, A…L lệch ½ ô; hàng Z có ⇧ sát mép trái, Z…M căn giữa (Z ngay
-     * dưới S) chừa ½ ô hai bên, ⌫ sát mép phải; hàng cuối 10 ô, phím cách 4 ô.
+     * dưới S) chừa ½ ô hai bên, ⌫ sát mép phải; hàng cuối 9 ô, phím cách 4 ô, ô cuối (↵) rộng 2 ô. Đến 0.8.6 hàng cuối
+     * có 10 ô đều nhau (thêm ⚙); [LegacySettingsKey] chuyển profile lưu theo lưới cũ.
      */
-    QWERTY(listOf(row(10, 0f), row(9, .5f), ZROW, row(10, 0f)), 10f, 3, 4, Shape.RECT),
+    QWERTY(listOf(row(10, 0f), row(9, .5f), ZROW, row(9, 0f)), 10f, 3, 4, Shape.RECT, wideCells = mapOf((3 to 8) to 2f)),
 
     /** Truyền thống có hàng số: thêm hàng 1…0 (10 ô) trên [QWERTY]. */
-    QWERTY_NUM(listOf(row(10, 0f), row(10, 0f), row(9, .5f), ZROW, row(10, 0f)), 10f, 4, 4, Shape.RECT);
+    QWERTY_NUM(
+        listOf(row(10, 0f), row(10, 0f), row(9, .5f), ZROW, row(9, 0f)), 10f, 4, 4, Shape.RECT, wideCells = mapOf((4 to 8) to 2f),
+    );
 
     enum class Shape { HEX, RECT }
 
@@ -73,14 +78,20 @@ enum class GridSpec(
     /** Mép trái của ô (r, c), theo bề rộng ô. */
     fun left(r: Int, c: Int): Float = lefts[r][c]
 
+    /** Bề rộng ô (r, c), theo bề rộng ô thường: bề rộng của hàng, trừ ô rộng riêng ([wideCells]). */
+    fun width(r: Int, c: Int): Float = wideCells[r to c] ?: widths[r]
+
+    /** Mép phải của ô (r, c), theo bề rộng ô. */
+    fun right(r: Int, c: Int): Float = lefts[r][c] + width(r, c)
+
     /** Tâm ngang của ô (r, c), theo bề rộng ô. */
-    fun centerX(r: Int, c: Int): Float = lefts[r][c] + widths[r] / 2
+    fun centerX(r: Int, c: Int): Float = lefts[r][c] + width(r, c) / 2
 
     fun contains(r: Int, c: Int): Boolean = r in lefts.indices && c in lefts[r].indices
 
     /**
      * Các ô kề của ô (r, c): hai ô cùng hàng, và các ô hàng trên/dưới có tâm lệch ngang không quá nửa tổng bề rộng hai ô
-     * (1 ô khi hai hàng cùng cỡ). Lưới lệch ½ ô (tổ ong) cho đúng 2 ô mỗi hàng; hàng thẳng cột (Z…M dưới A…L) cho 3 ô.
+     * (1 ô khi hai ô cùng cỡ). Lưới lệch ½ ô (tổ ong) cho đúng 2 ô mỗi hàng; hàng thẳng cột (Z…M dưới A…L) cho 3 ô.
      */
     fun neighborCells(r: Int, c: Int): List<Pair<Int, Int>> {
         val out = ArrayList<Pair<Int, Int>>(8)
@@ -89,8 +100,7 @@ enum class GridSpec(
         val x = centerX(r, c)
         for (rr in listOf(r - 1, r + 1)) {
             if (rr !in lefts.indices) continue
-            val reach = (widths[r] + widths[rr]) / 2 + 0.01f
-            for (cc in lefts[rr].indices) if (abs(centerX(rr, cc) - x) <= reach) out += rr to cc
+            for (cc in lefts[rr].indices) if (abs(centerX(rr, cc) - x) <= (width(r, c) + width(rr, cc)) / 2 + 0.01f) out += rr to cc
         }
         return out.filter { (rr, cc) -> contains(rr, cc) }
     }

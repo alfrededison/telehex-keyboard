@@ -17,7 +17,8 @@ class LayoutBridgeTest {
             presets.map { it.id },
         )
         val hex = presets[0]
-        assertEquals(listOf("q", "e", "t", "y", "u", "o", "#symbols", "#settings"), hex.letters.take(8))
+        assertEquals(listOf("q", "e", "t", "y", "u", "o", "#backspace", "#symbols"), hex.letters.take(8))
+        assertFalse(presets.any { "#settings" in it.letters })
         assertEquals(listOf("#emoji", ",", " ", "", "", ".", "\n"), hex.letters.takeLast(7))
         assertTrue(presets[1].letters.contains("#backspace"))
         assertEquals(35, hex.swipe.size)
@@ -55,13 +56,46 @@ class LayoutBridgeTest {
     @Test
     fun reconcileMovesSymbolsOffFunctionKeys() {
         val p = presets[0]
-        val settings = p.letters.indexOf("#settings")
+        val numbers = p.letters.indexOf("#symbols")
         val emoji = p.letters.indexOf("#emoji")
-        val swapped = p.letters.toMutableList().apply { this[settings] = "#emoji"; this[emoji] = "#settings" }
+        val swapped = p.letters.toMutableList().apply { this[numbers] = "#emoji"; this[emoji] = "#symbols" }
         val layers = LayoutBridge.reconcile(swapped, p.swipe, p.symbols)!!
-        // Phím 1/2 không còn ở ô ☺ vừa dời tới chỗ ⚙ cũ… mà theo ⚙ (ô dùng được)
-        assertEquals("", layers.symbols[0][settings])
+        // Phím 1/2 (ở ô ☺) không nằm dưới 123 vừa dời tới mà sang ô còn dùng được
+        assertEquals("", layers.symbols[0][emoji])
         assertTrue(layers.symbols[0].contains("#page"))
+    }
+
+    @Test
+    fun oldProfilesWithTheSettingsKeyMigrateLikeAndroid() {
+        // "Mặc định" đến 0.8.6: ⚙ đầu hàng W, 123 cuối hàng Q, phím 1/2 ở ô ⚙
+        val hex = presets[0]
+        val oldLetters = hex.letters.toMutableList().apply { this[6] = "#symbols"; this[7] = "#settings" }
+        val oldSymbols = hex.symbols.map { it.toMutableList().apply { this[7] = "#page"; this[28] = "" } }
+        val m = LayoutBridge.migrate(oldLetters, hex.swipe, oldSymbols)!!
+        assertEquals(hex.letters, m.letters)
+        assertEquals(hex.swipe, m.swipe)
+        assertEquals(hex.symbols, m.symbols)
+        // Truyền thống: hàng cuối 10 ô (123 ☺ ⚙ …) thành 9 ô
+        val qwerty = presets[1]
+        val bottom = qwerty.letters.size - 9
+        val old = qwerty.letters.take(bottom) + listOf("#symbols", "#emoji", "#settings", " ", "", "", "", ",", ".", "\n")
+        val q = LayoutBridge.migrate(old, List(old.size) { "" }, List(2) { List(old.size) { "" } })!!
+        assertEquals(qwerty.letters, q.letters)
+        assertEquals(qwerty.letters.size, q.swipe.size)
+        assertTrue(LayoutBridge.validLetters(q.letters))
+        // Không có ⚙ thì không cần chuyển
+        assertEquals(null, LayoutBridge.migrate(hex.letters, hex.swipe, hex.symbols))
+        // Lớp vuốt xuống / 123 khác số ô: lớp chữ vẫn chuyển, hai lớp kia thành lớp có sẵn
+        val short = LayoutBridge.migrate(oldLetters, hex.swipe.drop(1), listOf(hex.symbols[0]))!!
+        assertEquals(hex.letters, short.letters)
+        assertEquals(hex.swipe, short.swipe)
+        assertEquals(hex.symbols, short.symbols)
+        // Lớp chữ hỏng (hai ⚙) hay lưới không nhận ra: profile có sẵn, không còn ô ⚙ chết
+        val broken = oldLetters.toMutableList().apply { this[14] = "#settings" }
+        assertEquals(hex.letters, LayoutBridge.migrate(broken, hex.swipe, hex.symbols)!!.letters)
+        val unknown = LayoutBridge.migrate(listOf("#settings", "a"), emptyList(), emptyList())!!
+        assertEquals(hex.letters, unknown.letters)
+        assertEquals(hex.symbols, unknown.symbols)
     }
 
     @Test
@@ -83,11 +117,16 @@ class LayoutBridgeTest {
         assertEquals(GridSpec.entries.size, grids.size)
         assertTrue(grids.getValue("QWERTY").isHex.not())
         assertEquals(4, grids.getValue("QWERTY_NUM").spaceCells)
+        // ↵ rộng hai ô ở hàng cuối truyền thống
+        assertEquals(listOf(1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.0), grids.getValue("QWERTY").cellWidths.last())
+        assertEquals(List(7) { 1.0 }, hex7.cellWidths.last())
     }
 
     @Test
     fun codePredicatesUseIosCodes() {
-        assertTrue(LayoutBridge.symbolUsable("#settings"))
+        assertTrue(LayoutBridge.symbolUsable("#emoji"))
+        assertFalse(LayoutBridge.symbolUsable("#settings"))
+        assertTrue(LayoutBridge.isPunct(":") && LayoutBridge.isPunct(";"))
         assertFalse(LayoutBridge.symbolUsable("#symbols"))
         assertFalse(LayoutBridge.swipeUsable(" "))
         assertTrue(LayoutBridge.swipeUsable("?"))

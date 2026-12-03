@@ -12,8 +12,8 @@ struct GridSpec: Equatable {
     let title: String
     /// Mép trái từng ô theo bề rộng ô, từng hàng.
     let lefts: [[CGFloat]]
-    /// Bề rộng ô từng hàng theo bề rộng ô thường (hàng số tổ ong nhỏ hơn 1).
-    let widths: [CGFloat]
+    /// Bề rộng từng ô theo bề rộng ô thường, từng hàng: hàng số tổ ong nhỏ hơn 1, ↵ của lưới truyền thống rộng 2.
+    let cellWidths: [[CGFloat]]
     /// Độ giãn dọc lục giác từng hàng (1 = lục giác đều).
     let stretches: [CGFloat]
     /// Tổ ong: mép trên từng hàng và chiều cao lưới, theo bề rộng ô thường.
@@ -29,7 +29,7 @@ struct GridSpec: Equatable {
         name = grid.name
         title = grid.title
         lefts = grid.lefts.map(numbers)
-        widths = numbers(grid.widths)
+        cellWidths = grid.cellWidths.map(numbers)
         stretches = numbers(grid.stretches)
         hexRowTops = numbers(grid.hexRowTops)
         hexHeight = CGFloat(grid.hexHeight)
@@ -54,7 +54,7 @@ struct GridSpec: Equatable {
         return (rowSizes.count - 1, 0)
     }
     func left(_ index: Int) -> CGFloat { let (row, column) = position(index); return lefts[row][column] }
-    func width(_ index: Int) -> CGFloat { widths[position(index).row] }
+    func width(_ index: Int) -> CGFloat { let (row, column) = position(index); return cellWidths[row][column] }
 }
 
 struct KeyboardProfile: Codable, Equatable, Identifiable {
@@ -76,12 +76,12 @@ struct KeyboardProfile: Codable, Equatable, Identifiable {
     static func isDigit(_ value: String) -> Bool { value.utf8.count == 1 && value.first.map { ("0"..."9").contains(String($0)) } == true }
     /// Ô chữ hay ô số (hàng số): lớp 123 luôn hiện giá trị của trang ở đây; đổi chỗ được như chữ.
     static func isCharCell(_ value: String) -> Bool { isLetter(value) || isDigit(value) }
-    /// Dấu câu có phím riêng ở lớp chữ (`,` `.`, `?` `!` `'` của tổ ong 8 cột): chạm gõ đúng dấu, có ký tự vuốt xuống và giá
+    /// Dấu câu có phím riêng ở lớp chữ (`,` `.`, `?` `'` `:` `;` của tổ ong 8 cột): chạm gõ đúng dấu, có ký tự vuốt xuống và giá
     /// trị lớp 123. Quy tắc ô của ba hàm này lấy từ module `layout` như Android.
     static func isPunct(_ code: String) -> Bool { LayoutBridge.shared.isPunct(code: code) }
     /// Ô giữ được ký tự vuốt xuống: chữ, số và dấu câu.
     static func swipeUsable(_ code: String) -> Bool { LayoutBridge.shared.swipeUsable(code: code) }
-    /// Ô giữ được giá trị lớp 123: chữ, số, dấu câu, cùng ⚙ ⇧ (có giá trị thì thay phím của lớp chữ, trống thì giữ phím đó).
+    /// Ô giữ được giá trị lớp 123: chữ, số, dấu câu, cùng ☺ ⇧ (có giá trị thì thay phím, trống thì ☺ thành 1234, ⇧ giữ phím đó).
     static func symbolUsable(_ code: String) -> Bool { LayoutBridge.shared.symbolUsable(code: code) }
     /// Ô không đổi chỗ được: phím cách và ↵.
     static func fixed(_ code: String) -> Bool { code == " " || code.isEmpty || code == "\n" }
@@ -93,10 +93,16 @@ struct KeyboardProfile: Codable, Equatable, Identifiable {
         return swipe.allSatisfy { $0.utf16.count <= 8 } && symbols.flatMap { $0 }.allSatisfy { $0.utf16.count <= 8 }
     }
     /// Giá trị vuốt xuống / 123 nằm dưới ô không dùng được (sau khi kéo phím chức năng) dời sang ô trống, như Android
-    /// (`Profile.reconciled` của module `layout`): lớp 123 ưu tiên ô chữ rồi mới tới ⚙ ⇧ và dấu câu.
+    /// (`Profile.reconciled` của module `layout`): lớp 123 ưu tiên ô chữ rồi mới tới ☺ ⇧ và dấu câu.
     mutating func reconcile() {
         guard let layers = LayoutBridge.shared.reconcile(letters: letters, swipe: swipe, symbols: symbols) else { return }
         swipe = layers.swipe; symbols = layers.symbols
+    }
+    /// Profile lưu đến 0.8.6 còn phím ⚙ trong lưới (nay ở thanh gợi ý): chuyển ba lớp như Android (`LegacySettingsKey`).
+    mutating func migrateSettingsKey() {
+        guard let layers = LayoutBridge.shared.migrate(letters: letters, swipe: swipe, symbols: symbols) else { return }
+        letters = layers.letters; swipe = layers.swipe; symbols = layers.symbols
+        reconcile()
     }
 }
 
@@ -126,6 +132,7 @@ struct KeyboardConfiguration: Codable, Equatable {
     var stepSize = 50.0
     /// Profile đang dùng không còn (profile có sẵn đã bỏ ở 0.7.1, hoặc dữ liệu cũ) thì về Mặc định thay vì bỏ cả cấu hình.
     mutating func normalize() {
+        for index in profiles.indices { profiles[index].migrateSettingsKey() }
         if !(KeyboardProfile.presets + profiles).contains(where: { $0.id == activeProfile }) { activeProfile = KeyboardProfile.presets[0].id }
     }
     func valid() -> Bool {

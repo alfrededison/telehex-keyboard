@@ -152,43 +152,68 @@ final class HexKeyboardTests: XCTestCase {
         let view = HexKeyboardView(preferences: KeyboardPreferences(defaults: UserDefaults(suiteName: UUID().uuidString)!))
         view.frame = CGRect(x: 0,y: 0,width: 402,height: 300); view.layoutIfNeeded()
         var typed = ""; view.onKey = { typed += $0 }
-        let settings = try XCTUnwrap(view.keys.first { $0.2 == "#settings" }), w = try XCTUnwrap(view.keys.first { $0.2 == "w" })
-        let start = CGPoint(x: settings.0.frame.maxX - 6, y: settings.0.frame.midY), end = CGPoint(x: w.0.frame.minX + 8, y: w.0.frame.midY)
-        XCTAssertEqual(view.displayedCell(at: start), settings.1)
+        let numbers = try XCTUnwrap(view.keys.first { $0.2 == "#symbols" }), w = try XCTUnwrap(view.keys.first { $0.2 == "w" })
+        let start = CGPoint(x: numbers.0.frame.maxX - 6, y: numbers.0.frame.midY), end = CGPoint(x: w.0.frame.minX + 8, y: w.0.frame.midY)
+        XCTAssertEqual(view.displayedCell(at: start), numbers.1)
         XCTAssertEqual(view.displayedCell(at: end), w.1)
-        view.handle(.end(settings.1, start, end, [start, end], [settings.1, w.1], false))
+        view.handle(.end(numbers.1, start, end, [start, end], [numbers.1, w.1], false))
         XCTAssertEqual(typed, "w")
-        XCTAssertNil(view.visiblePanel)
-        // Chạm rồi nhả ngay trên ⚙ vẫn mở Cài đặt.
-        view.handle(.end(settings.1, start, start, [start], [settings.1], false))
-        XCTAssertEqual(view.visiblePanel, "settings")
+        XCTAssertEqual(view.page, -1)
+        // Chạm rồi nhả ngay trên 123 vẫn mở lớp 123.
+        view.handle(.end(numbers.1, start, start, [start], [numbers.1], false))
+        XCTAssertEqual(view.page, 0)
     }
     func testLearnedTouchOffsetsNeverStealFunctionKeys() throws {
         let prefs = KeyboardPreferences(defaults: UserDefaults(suiteName: UUID().uuidString)!)
         prefs.configuration.touchAdaptation = true
-        // Độ lệch học được của w kéo vùng w sang trái, đè lên ⚙.
+        // Độ lệch học được của w kéo vùng w sang trái, đè lên 123.
         prefs.configuration.offsets = ["builtin.default:w": [-0.3, 0]]
         let view = HexKeyboardView(preferences: prefs)
         view.frame = CGRect(x: 0,y: 0,width: 402,height: 300); view.layoutIfNeeded()
-        let settings = try XCTUnwrap(view.keys.first { $0.2 == "#settings" }), w = try XCTUnwrap(view.keys.first { $0.2 == "w" })
-        XCTAssertEqual(view.cell(at: CGPoint(x: settings.0.frame.maxX - 6, y: settings.0.frame.midY)), settings.1)
+        let numbers = try XCTUnwrap(view.keys.first { $0.2 == "#symbols" }), w = try XCTUnwrap(view.keys.first { $0.2 == "w" })
+        XCTAssertEqual(view.cell(at: CGPoint(x: numbers.0.frame.maxX - 6, y: numbers.0.frame.midY)), numbers.1)
         XCTAssertEqual(view.cell(at: w.0.center), w.1)
     }
-    func testSettingsKeyShowsClipboardIconOnlyWhenClipboardHistoryIsAvailable() throws {
+    func testBarHasSettingsAndClipboardButtonsInsteadOfASettingsKey() throws {
         for profile in KeyboardProfile.presets {
             let prefs = KeyboardPreferences(defaults: UserDefaults(suiteName: UUID().uuidString)!)
             prefs.configuration.activeProfile = profile.id
             let view = HexKeyboardView(preferences: prefs)
             view.frame = CGRect(x: 0, y: 0, width: 402, height: 300); view.layoutIfNeeded()
-            view.update(candidates: [], english: false, uppercase: false)
-            let settings = try XCTUnwrap(view.keys.first { $0.2 == "#settings" }?.0)
-            XCTAssertNil(settings.hintSymbolName)
+            view.update(candidates: ["là","và"], english: false, uppercase: false); view.layoutIfNeeded()
+            XCTAssertFalse(view.keys.contains { $0.2 == "#settings" })
+            // ⚙ luôn ở góc trái, trước VI/EN; clipboard chỉ khi lịch sử clipboard dùng được
+            XCTAssertFalse(view.settingsButton.isHidden); XCTAssertTrue(view.clipboardButton.isHidden)
+            XCTAssertLessThan(view.settingsButton.frame.maxX, view.mode.frame.minX + 1)
             view.clipboardEnabled = true
-            view.update(candidates: [], english: false, uppercase: false)
-            XCTAssertEqual(settings.hintSymbolName, "doc.on.clipboard")
+            view.update(candidates: ["là","và"], english: false, uppercase: false); view.layoutIfNeeded()
+            XCTAssertFalse(view.clipboardButton.isHidden)
+            XCTAssertEqual(view.clipboardButton.frame.minX, view.settingsButton.frame.maxX, accuracy: 0.5)
+            XCTAssertLessThan(view.clipboardButton.frame.maxX, view.mode.frame.minX + 1)
+            XCTAssertLessThan(view.mode.frame.maxX, view.candidateScroll.frame.minX + 3)
             let image = UIGraphicsImageRenderer(bounds: view.bounds).image { view.layer.render(in: $0.cgContext) }
-            let attachment = XCTAttachment(image: image); attachment.name = "settings-clipboard-\(profile.id)"; attachment.lifetime = .keepAlways; add(attachment)
+            let attachment = XCTAttachment(image: image); attachment.name = "bar-buttons-\(profile.id)"; attachment.lifetime = .keepAlways; add(attachment)
+            // Mở bảng: thanh trên của bảng thay cho hai nút; đóng bảng thì hiện lại
+            view.clipboardButton.sendActions(for: .touchUpInside); view.layoutIfNeeded()
+            XCTAssertEqual(view.visiblePanel, "clipboard")
+            XCTAssertTrue(view.settingsButton.isHidden); XCTAssertTrue(view.clipboardButton.isHidden)
+            view.closePanel(); view.layoutIfNeeded()
+            view.settingsButton.sendActions(for: .touchUpInside)
+            XCTAssertEqual(view.visiblePanel, "settings")
         }
+    }
+    func testTraditionalEnterIsTwoCellsWide() throws {
+        let prefs = KeyboardPreferences(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        prefs.configuration.activeProfile = "builtin.qwerty"
+        let view = HexKeyboardView(preferences: prefs)
+        view.frame = CGRect(x: 0, y: 0, width: 402, height: 300); view.layoutIfNeeded()
+        let enter = try XCTUnwrap(view.keys.first { $0.2 == "\n" }?.0), dot = try XCTUnwrap(view.keys.first { $0.2 == "." }?.0)
+        XCTAssertEqual(enter.frame.width, 2 * dot.frame.width, accuracy: 0.5)
+        XCTAssertEqual(enter.frame.minX, dot.frame.maxX, accuracy: 0.5)
+        // Chạm nửa phải của ↵ vẫn là ↵
+        let index = try XCTUnwrap(view.keys.first { $0.2 == "\n" }?.1)
+        XCTAssertEqual(view.cell(at: CGPoint(x: enter.frame.maxX - 6, y: enter.frame.midY)), index)
+        XCTAssertEqual(view.cell(at: CGPoint(x: enter.frame.minX + 6, y: enter.frame.midY)), index)
     }
     func testPackRestoredOnTheKeyboardIsUsedUntilTheAppChangesPacks() throws {
         let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -271,14 +296,13 @@ final class HexKeyboardTests: XCTestCase {
             }
             return nil
         }
-        view.update(candidates: [], english: false, uppercase: false)
-        XCTAssertNil(button("toolbar-clipboard"))
-        view.clipboardEnabled = true; view.update(candidates: [], english: false, uppercase: false)
-        XCTAssertNotNil(button("toolbar-clipboard"))
-        // Vuốt xuống phím ⚙ mở clipboard.
-        let settings = try XCTUnwrap(view.keys.first { $0.2 == "#settings" })
-        let start = settings.0.center, end = CGPoint(x: start.x, y: start.y + 40)
-        view.handle(.end(settings.1, start, end, [start, end], [settings.1], false))
+        view.update(candidates: [], english: false, uppercase: false); view.layoutIfNeeded()
+        XCTAssertTrue(try XCTUnwrap(button("bar-clipboard")).isHidden)
+        view.clipboardEnabled = true; view.update(candidates: [], english: false, uppercase: false); view.layoutIfNeeded()
+        // Nút clipboard ở góc trái thanh gợi ý mở clipboard.
+        let clipboard = try XCTUnwrap(button("bar-clipboard"))
+        XCTAssertFalse(clipboard.isHidden)
+        clipboard.sendActions(for: .touchUpInside)
         XCTAssertEqual(view.visiblePanel, "clipboard")
     }
     func testKeyboardProfilesReachTheAppWithFullAccessAndOldConfigsStillLoad() throws {
@@ -342,10 +366,10 @@ final class HexKeyboardTests: XCTestCase {
             return nil
         }
         view.update(candidates: [], english: false, uppercase: false); view.layoutIfNeeded()
-        XCTAssertNotNil(button("toolbar-settings")); XCTAssertNotNil(button("toolbar-emoji"))
+        XCTAssertNotNil(button("bar-settings")); XCTAssertNotNil(button("toolbar-emoji")); XCTAssertNil(button("toolbar-settings"))
         XCTAssertTrue(view.more.isHidden)
         view.update(candidates: ["là","và"], english: false, uppercase: false); view.layoutIfNeeded()
-        XCTAssertNil(button("toolbar-settings"))
+        XCTAssertNil(button("toolbar-emoji")); XCTAssertFalse(try XCTUnwrap(button("bar-settings")).isHidden)
         XCTAssertNotNil(button("candidate-là"))
         // ⚙ trên bàn phím chỉ còn thao tác nhanh. Chọn profile áp ngay; "‹" từ bảng xác nhận quay về; "Xong" đóng bảng.
         view.show("settings")
@@ -419,19 +443,20 @@ final class HexKeyboardTests: XCTestCase {
         settings.preferences.configuration.emojiTone = 3
         XCTAssertEqual(SharedSettings.configuration(in: shared)?.emojiTone, 3)
     }
-    func testSymbolPagesFollowCellsAndPageKeySitsOnSettings() throws {
+    func testSymbolPagesFollowCellsAndPageKeySitsOnEmoji() throws {
         let view = HexKeyboardView(preferences: KeyboardPreferences(defaults: UserDefaults(suiteName: UUID().uuidString)!))
         view.frame = CGRect(x: 0,y: 0,width: 402,height: 300); view.layoutIfNeeded()
         var host = ""
         view.onKey = { host += $0 }
-        view.activate("#symbols",index: 6)
-        let settings = try XCTUnwrap(view.keys.first { $0.2 == "#settings" })
-        XCTAssertEqual(settings.0.title(for: .normal),"1/2")
+        view.activate("#symbols",index: 7)
+        let emoji = try XCTUnwrap(view.keys.first { $0.2 == "#emoji" })
+        XCTAssertEqual(emoji.0.title(for: .normal),"1/2")
         XCTAssertEqual(view.keys.first { $0.2 == "q" }?.0.title(for: .normal),"1")
         XCTAssertEqual(view.keys.first { $0.2 == "," }?.0.title(for: .normal),",")
         view.activate("q",index: 0)
-        view.activate("#settings",index: settings.1)
-        XCTAssertEqual(view.keys.first { $0.2 == "#settings" }?.0.title(for: .normal),"2/2")
+        view.activate("#emoji",index: emoji.1)
+        XCTAssertEqual(view.keys.first { $0.2 == "#emoji" }?.0.title(for: .normal),"2/2")
+        XCTAssertFalse(view.dialpad)
         XCTAssertEqual(view.keys.first { $0.2 == "," }?.0.title(for: .normal),"<")
         view.activate(",",index: 29)
         XCTAssertEqual(host,"1<")

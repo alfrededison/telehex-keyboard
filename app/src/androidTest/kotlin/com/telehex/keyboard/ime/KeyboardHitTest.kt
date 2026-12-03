@@ -20,7 +20,7 @@ class KeyboardHitTest : InstrumentationTestCase() {
 
     fun testSwappedKeyCentersIgnoreLearnedOffsets() {
         onMain {
-            for (function in listOf(KeyCode.SETTINGS, KeyCode.NUMBERS)) {
+            for (function in listOf(KeyCode.BACKSPACE, KeyCode.NUMBERS)) {
                 val original = Profile.DEFAULT
                 val profile = original.swapLetters(original.letters.find("a")!!, original.letters.find(function)!!)
                 for (hand in 0..2) {
@@ -156,10 +156,10 @@ class KeyboardHitTest : InstrumentationTestCase() {
         }
     }
 
-    fun testAnhAfterEditingBothLayersAndLandingBesideSettings() = onMain {
+    fun testAnhAfterEditingBothLayersAndLandingBeside123() = onMain {
         val original = Profile.DEFAULT
-        val besideSettings = original.swapLetters(original.letters.find(KeyCode.SETTINGS)!!, 1 to 0)
-        val profile = besideSettings.swapLetters(besideSettings.letters.find("a")!!, 1 to 1)
+        val beside123 = original.swapLetters(original.letters.find(KeyCode.NUMBERS)!!, 1 to 0)
+        val profile = beside123.swapLetters(beside123.letters.find("a")!!, 1 to 1)
             .swapSymbols(0, 0 to 0, 0 to 1)
         val view = KeyboardView(instrumentation.targetContext)
         fun show(mode: Mode) {
@@ -178,9 +178,9 @@ class KeyboardHitTest : InstrumentationTestCase() {
             override fun onKeyCancel(key: Key) {}
         }
         val a = view.centerOf(view.keys.first { it.code == "a" })!!
-        val settings = view.centerOf(view.keys.first { it.code == KeyCode.SETTINGS })!!
-        val boundary = (a.x + settings.x) / 2
-        assertEquals(KeyCode.SETTINGS, view.keyAt(boundary - view.dp(2f), a.y)?.code)
+        val numbers = view.centerOf(view.keys.first { it.code == KeyCode.NUMBERS })!!
+        val boundary = (a.x + numbers.x) / 2
+        assertEquals(KeyCode.NUMBERS, view.keyAt(boundary - view.dp(2f), a.y)?.code)
         assertEquals("a", view.keyAt(boundary + view.dp(2f), a.y)?.code)
         val start = SystemClock.uptimeMillis()
         fun send(action: Int, x: Float, y: Float) {
@@ -206,9 +206,10 @@ class KeyboardHitTest : InstrumentationTestCase() {
         view.hapticEnabled = false
         view.touchOffsets = mutableMapOf()
         val g = HexGeometry(1080f, view.dp(8f), view.dp(6f), view.dp(3f))
+        // 123 sát mép trái hàng W, W ngay bên phải
         val numbers = view.centerOf(view.keys.first { it.code == KeyCode.NUMBERS })!!
-        val o = view.centerOf(view.keys.first { it.code == "o" })!!
-        val boundary = (numbers.x + o.x) / 2
+        val w = view.centerOf(view.keys.first { it.code == "w" })!!
+        val boundary = (numbers.x + w.x) / 2
         var result: Pair<String, Gesture>? = null
         view.listener = object : KeyboardView.Listener {
             override fun onKeyDown(key: Key) {}
@@ -226,23 +227,23 @@ class KeyboardHitTest : InstrumentationTestCase() {
                 try { view.onTouchEvent(event) } finally { event.recycle() }
             }
         }
-        touch(boundary + view.dp(2f), o.y, boundary - view.dp(2f), o.y)
-        assertEquals("o" to Gesture.TAP, result)
+        touch(boundary - view.dp(2f), w.y, boundary + view.dp(2f), w.y)
+        assertEquals("w" to Gesture.TAP, result)
         // The recovered letter learns the release position, not the point inside 123.
-        assertEquals((boundary - view.dp(2f) - o.x).coerceIn(-g.w * .4f, g.w * .4f) * .08f,
-            view.touchOffsets!!["o"]!![0], .001f)
-        for (code in listOf(KeyCode.NUMBERS, KeyCode.SETTINGS)) {
+        assertEquals((boundary + view.dp(2f) - w.x).coerceIn(-g.w * .4f, g.w * .4f) * .08f,
+            view.touchOffsets!!["w"]!![0], .001f)
+        for (code in listOf(KeyCode.NUMBERS, KeyCode.EMOJI)) {
             val c = view.centerOf(view.keys.first { it.code == code })!!
             touch(c.x, c.y)
             assertEquals(code to Gesture.TAP, result)
             touch(c.x, c.y, duration = 600)
             assertEquals(code to Gesture.LONG_PRESS, result)
         }
-        val settings = view.centerOf(view.keys.first { it.code == KeyCode.SETTINGS })!!
-        touch(settings.x, settings.y, upY = settings.y + view.dp(30f))
-        assertEquals(KeyCode.SETTINGS to Gesture.SWIPE_DOWN, result)
+        val emoji = view.centerOf(view.keys.first { it.code == KeyCode.EMOJI })!!
+        touch(emoji.x, emoji.y, upY = emoji.y + view.dp(30f))
+        assertEquals(KeyCode.EMOJI to Gesture.SWIPE_DOWN, result)
         // A letter tap ending across the boundary must not become a function.
-        touch(boundary - view.dp(2f), o.y, boundary + view.dp(2f), o.y)
-        assertEquals("o" to Gesture.TAP, result)
+        touch(boundary + view.dp(2f), w.y, boundary - view.dp(2f), w.y)
+        assertEquals("w" to Gesture.TAP, result)
     }
 }

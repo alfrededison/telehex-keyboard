@@ -200,16 +200,20 @@ class RectGeometry(
     fun centerY(r: Int): Float = top + r * p + p / 2f
     override fun center(r: Int, c: Int): GridPoint = GridPoint(centerX(r, c), centerY(r))
 
-    override fun keyCenter(r: Int, c: Int, n: Int): GridPoint = GridPoint(pad + (spec.left(r, c) + n / 2f) * w, centerY(r))
+    /** Mép phải của phím chiếm [n] ô từ ô (r, c): ô cuối có thể rộng hơn ô thường ([GridSpec.wideCells], ↵). */
+    private fun keyRight(r: Int, c: Int, n: Int): Float = pad + spec.right(r, c + n - 1) * w
+
+    override fun keyCenter(r: Int, c: Int, n: Int): GridPoint =
+        GridPoint((pad + spec.left(r, c) * w + keyRight(r, c, n)) / 2f, centerY(r))
 
     override fun keyShape(r: Int, c: Int, n: Int): KeyShape {
         val left = pad + spec.left(r, c) * w + insetX
-        return KeyShape.RoundRect(left, top + r * p + insetY, left + n * w - 2 * insetX, top + (r + 1) * p - insetY, radius)
+        return KeyShape.RoundRect(left, top + r * p + insetY, keyRight(r, c, n) - insetX, top + (r + 1) * p - insetY, radius)
     }
 
     /**
-     * Ô chứa điểm đứng đầu: khoảng cách đo theo nửa bề rộng / nửa bước hàng (Chebyshev), nên ô chứa điểm luôn < 1
-     * còn mọi ô khác ≥ 1. Chạm vào khoảng trống cạnh ⇧ / ⌫ thì nhận phím gần nhất.
+     * Ô chứa điểm đứng đầu: khoảng cách đo theo nửa bề rộng ô / nửa bước hàng (Chebyshev), nên ô chứa điểm luôn < 1
+     * còn mọi ô khác ≥ 1 (cả ô rộng như ↵). Chạm vào khoảng trống cạnh ⇧ / ⌫ thì nhận phím gần nhất.
      */
     override fun nearestCells(x: Float, y: Float): List<Pair<Pair<Int, Int>, Float>> {
         val last = spec.rows - 1
@@ -220,7 +224,7 @@ class RectGeometry(
         for (r in (rGuess - 1).coerceAtLeast(0)..(rGuess + 1).coerceAtMost(last)) {
             // Hàng không lệch đều (hàng Z có khoảng trống hai bên): xét mọi ô của hàng, tối đa 10
             for (c in 0 until spec.rowSizes[r]) {
-                val d = max(abs(x - centerX(r, c)) / (w / 2), abs(y - centerY(r)) / (p / 2))
+                val d = max(abs(x - centerX(r, c)) / (w * spec.width(r, c) / 2), abs(y - centerY(r)) / (p / 2))
                 found.add((r to c) to d * d)
             }
         }

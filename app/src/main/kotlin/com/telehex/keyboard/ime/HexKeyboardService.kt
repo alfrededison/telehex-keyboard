@@ -344,6 +344,9 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         candidateBar = CandidateBar(this).apply {
             onPick = { tone -> engine.setTone(tone); replaceComposing(engine.text()) }
             onBackspace = { barBackspace() }
+            onSettings = { openSettings() }
+            // Bảng đang mở thì chạm lần nữa để về bàn phím
+            onClipboard = { if (mode == Mode.EDIT) openAbc() else openEditPanel() }
         }
         keyboardView = KeyboardView(this).apply { listener = this@HexKeyboardService }
         root = LinearLayout(this).apply {
@@ -1324,11 +1327,10 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
             code == KeyCode.PAGE -> { symbolPage = if (symbolPage == 2) 1 else 2; refreshKeys() }
             code == KeyCode.EMOJI -> openEmoji()
             code == KeyCode.DIAL -> { commitSyllable(); openDial() }
-            code == KeyCode.SETTINGS -> if (gesture == Gesture.SWIPE_DOWN) openEditPanel() else openSettings()
             code == KeyCode.ABC -> openAbc()
             code == KeyCode.BACKSPACE -> if (!backHeld) deleteBackward()
             code == KeyCode.SHIFT -> pressShift()
-            // `,` `.` và hàng số: ở lớp chữ, vuốt xuống gõ ký tự vuốt xuống như phím chữ (rỗng thì không chèn gì, như
+            // Dấu câu và hàng số: ở lớp chữ, vuốt xuống gõ ký tự vuốt xuống như phím chữ (rỗng thì không chèn gì, như
             // iOS); chạm, hay vuốt ở lớp 123, gõ đúng phím
             KeyCode.isPunct(code) || (KeyCode.isDigit(code) && mode == Mode.ABC) ->
                 if (gesture != Gesture.SWIPE_DOWN || mode != Mode.ABC) insertChar(code, autoSpace)
@@ -1345,8 +1347,8 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
     }
 
     /**
-     * Chỉ phím ký tự nhấc lên được: chữ, số và `,` `.` ở lớp chữ, ký tự ở lớp 123. Giữ lâu các phím này nhả ra chỉ
-     * gõ ký tự, nên không đụng vuốt xuống ⚙ hay long-press của 123.
+     * Chỉ phím ký tự nhấc lên được: chữ, số và dấu câu ở lớp chữ, ký tự ở lớp 123. Giữ lâu các phím này nhả ra chỉ
+     * gõ ký tự, nên không đụng long-press của 123.
      */
     private fun canLift(key: Key): Boolean = when (mode) {
         Mode.ABC -> key.isLetter || KeyCode.isDigit(key.code) || KeyCode.isPunct(key.code)

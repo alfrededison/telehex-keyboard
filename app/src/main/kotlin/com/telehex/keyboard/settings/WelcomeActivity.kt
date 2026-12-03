@@ -152,7 +152,7 @@ class WelcomeActivity : Activity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             minLines = 2
         }, dp(16))
-        page.add(body("Đổi lại lúc nào cũng được: Cài đặt › Bàn phím, hoặc nút Profile trong bảng sửa văn bản (vuốt xuống ⚙)."), dp(8))
+        page.add(body("Đổi lại lúc nào cũng được: Cài đặt › Bàn phím, hoặc nút Profile trong bảng sửa văn bản (nút clipboard trên thanh gợi ý)."), dp(8))
         page.addButton("Xong") { done() }.also { (it.layoutParams as LinearLayout.LayoutParams).topMargin = dp(20) }
     }
 

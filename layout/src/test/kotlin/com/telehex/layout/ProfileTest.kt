@@ -63,11 +63,11 @@ class ProfileTest {
 
     @Test
     fun swapLettersMovesHiddenSwipeValue() {
-        // ⚙ sang ô của Q: ký tự vuốt xuống của ô Q (số 1) không mất mà dời sang ô trống
+        // 123 sang ô của Q: ký tự vuốt xuống của ô Q (số 1) không mất mà dời sang ô trống
         val q = LayoutModel.DEFAULT.find("q")!!
-        val set = LayoutModel.DEFAULT.find(KeyCode.SETTINGS)!!
-        val p = Profile.DEFAULT.swapLetters(q, set)
-        assertEquals(KeyCode.SETTINGS, p.letters[q.first, q.second])
+        val numbers = LayoutModel.DEFAULT.find(KeyCode.NUMBERS)!!
+        val p = Profile.DEFAULT.swapLetters(q, numbers)
+        assertEquals(KeyCode.NUMBERS, p.letters[q.first, q.second])
         assertEquals("", p.swipe[q.first, q.second])
         assertTrue(p.swipe.find("1") != null)
     }

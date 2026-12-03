@@ -6,7 +6,9 @@ import com.telehex.layout.CellGrid
 import com.telehex.layout.GridSpec
 import com.telehex.layout.KeyLayers
 import com.telehex.layout.LayoutModel
+import com.telehex.layout.LegacySettingsKey
 import com.telehex.layout.Profile
+import com.telehex.layout.RawLayers
 import com.telehex.layout.SymbolPages
 import com.telehex.telex.TelexConfig
 import org.json.JSONArray
@@ -284,16 +286,66 @@ class Prefs(context: Context, fileName: String = "telehex") {
             return KeyLayers.reconcileSymbols(l, raw)
         }
 
-    private fun gridsToJson(grids: List<CellGrid>): String =
-        JSONArray(grids.map { g -> JSONArray(g.rows.map { JSONArray(it) }) }).toString()
+    private fun gridsToJson(grids: List<CellGrid>): String = rawGridsToJson(grids.map { it.rows })
 
-    private fun gridsFromJson(json: String, count: Int): List<CellGrid>? = runCatching {
+    private fun rawGridsToJson(grids: List<List<List<String>>>): String =
+        JSONArray(grids.map { g -> JSONArray(g.map { JSONArray(it) }) }).toString()
+
+    private fun gridsFromJson(json: String, count: Int): List<CellGrid>? =
+        rawGridsFromJson(json, count)?.let { grids -> runCatching { grids.map(::CellGrid) }.getOrNull() }
+
+    /** Các lưới đã lưu, chưa dựng [CellGrid]: đọc được cả lưới không còn kiểu nào khớp (bản cũ). */
+    private fun rawGridsFromJson(json: String, count: Int): List<List<List<String>>>? = runCatching {
         val a = JSONArray(json)
         (0 until a.length()).map { i ->
             val g = a.getJSONArray(i)
-            CellGrid((0 until g.length()).map { r -> val row = g.getJSONArray(r); (0 until row.length()).map { row.getString(it) } })
+            (0 until g.length()).map { r -> val row = g.getJSONArray(r); (0 until row.length()).map { row.getString(it) } }
         }.takeIf { it.size == count }
     }.getOrNull()
+
+    /**
+     * Bố cục lưu đến 0.8.6 còn phím ⚙ trong lưới (nay ở thanh gợi ý): chuyển ba lớp đang dùng và mọi profile người dùng
+     * như bố cục có sẵn mới ([LegacySettingsKey]). Chạy mỗi lần [ensureProfiles] nên cả bản sao lưu cũ vừa khôi phục cũng
+     * được chuyển. Chữ không đổi chỗ nên độ lệch chạm đã học trên bố cục cũ vẫn dùng được.
+     */
+    private fun migrateSettingsKey() {
+        val code = LegacySettingsKey.CODE
+        val stored = sp.getString(KEY_LAYOUT, null)?.takeIf { code in it }
+        val profiles = sp.getString(KEY_PROFILES, null)?.takeIf { code in it }
+        if (stored == null && profiles == null) return
+        /**
+         * Ba lớp đã chuyển, dạng JSON như lúc lưu; lớp vuốt xuống / 123 chưa lưu hay hỏng thì null (giữ nguyên, app dùng
+         * lớp có sẵn như mọi lúc). Lớp chữ hỏng thì cả ba lớp thành profile có sẵn ([LegacySettingsKey.migrateOrReplace]).
+         */
+        fun migrate(letters: String, swipe: String?, symbols: String?): Triple<String, String?, String?> {
+            val rows = rowsFromJson(letters) ?: listOf(listOf(LegacySettingsKey.CODE))
+            val oldSwipe = swipe?.let { rawGridsFromJson(it, 1)?.single() }
+            val oldSymbols = symbols?.let { rawGridsFromJson(it, 2) }
+            val m = LegacySettingsKey.migrateOrReplace(RawLayers(rows, oldSwipe ?: emptyList(), oldSymbols ?: emptyList()))
+            return Triple(LayoutModel(m.letters).toJson(), m.swipe.takeIf { it.isNotEmpty() }?.let { rawGridsToJson(listOf(it)) },
+                m.symbols.takeIf { it.isNotEmpty() }?.let { rawGridsToJson(it) })
+        }
+        val e = sp.edit()
+        if (stored != null) migrate(stored, sp.getString(KEY_SWIPE_GRID, null), sp.getString(KEY_SYMBOL_PAGES, null)).let { (letters, swipe, symbols) ->
+            if (sp.getString(KEY_OFFSETS_LAYOUT, null) == stored) e.putString(KEY_OFFSETS_LAYOUT, letters)
+            e.putString(KEY_LAYOUT, letters)
+            swipe?.let { e.putString(KEY_SWIPE_GRID, it) }
+            symbols?.let { e.putString(KEY_SYMBOL_PAGES, it) }
+        }
+        if (profiles != null) runCatching {
+            val a = JSONArray(profiles)
+            for (i in 0 until a.length()) {
+                val o = a.optJSONObject(i) ?: continue
+                val letters = o.optString("letters").takeIf { code in it } ?: continue
+                val (l, s, y) = migrate(letters, o.optString("swipe", null), o.optString("symbols", null))
+                o.put("letters", l)
+                s?.let { o.put("swipe", it) }
+                y?.let { o.put("symbols", it) }
+            }
+            e.putString(KEY_PROFILES, a.toString())
+        }
+        e.apply()
+    }
 
     /** Ba lớp bàn phím đang dùng, chưa gắn tên. */
     private fun liveLayers() = Profile("", layout, swipeGrid, symbolPages)
@@ -304,6 +356,7 @@ class Prefs(context: Context, fileName: String = "telehex") {
      * sẵn đã bỏ): nhận bố cục đang dùng làm profile ([Profile.adopt]).
      */
     fun ensureProfiles() {
+        migrateSettingsKey()
         renameProfilesShadowedByBuiltIn()
         val active = sp.getString(KEY_ACTIVE_PROFILE, null)
         val user = readProfiles()

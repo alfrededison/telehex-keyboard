@@ -196,7 +196,7 @@ open class KeyboardView @JvmOverloads constructor(
             val down = downPoints.remove(pointerId)
             key ?: return
             // Ngón cái có thể chạm mép nút chức năng rồi lăn sang chữ trước khi nhấc.
-            // Lần chạm ngắn kết thúc trên chữ phải gõ chữ đó, không bật ⚙/123 đã chạm lúc đầu.
+            // Lần chạm ngắn kết thúc trên chữ phải gõ chữ đó, không bật 123/☺ đã chạm lúc đầu.
             // ⌫ và ⇧ nằm sát chữ: chạm lệch vẫn là ⌫ / ⇧, không thành chữ bên cạnh
             val released = if (gesture == Gesture.TAP && down != null &&
                 KeyCode.isFunction(key.code) && !key.isSpace && key.code != KeyCode.BACKSPACE && key.code != KeyCode.SHIFT) {
@@ -472,7 +472,7 @@ open class KeyboardView @JvmOverloads constructor(
             val cx = d.center.x
             val cy = d.center.y
             val hasSub = k.sub.isNotEmpty()
-            val hasHint = k.hint.isNotEmpty() || k.hintIcon != 0
+            val hasHint = k.hint.isNotEmpty()
             if (k.isSpace) {
                 subPaint.color = fg; subPaint.textSize = sp(11f)
                 val spaceLabel = if (capsLock) "⇪ HOA" else k.sub
@@ -491,8 +491,6 @@ open class KeyboardView @JvmOverloads constructor(
             if (hasSub) {
                 subPaint.color = fg; subPaint.textSize = sp(11f)
                 canvas.drawText(k.sub, cx, labelY + sp(12f), subPaint)
-            } else if (k.hintIcon != 0) {
-                drawIcon(canvas, k.hintIcon, cx, labelY + sp(10f), sp(13f), theme.hintFg)
             } else if (hasHint) {
                 // Vuốt xuống thì ký tự nằm ở dưới, đúng hướng ngón tay
                 hintPaint.color = theme.hintFg; hintPaint.textSize = sp(11f)

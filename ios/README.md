@@ -69,7 +69,7 @@ Gõ và lưu dữ liệu trong keyboard không cần Full Access. Chỉ lịch s
 
 ## Tính năng và dữ liệu
 
-Cài đặt nằm trong app, cùng nhóm với Android. ⚙ trên bàn phím chỉ còn thao tác nhanh: đổi profile, ẩn danh, emoji, sao lưu/khôi phục đầy đủ và xoá dữ liệu học, vì từ đã học chỉ bàn phím giữ (ghi sang app cần Truy cập đầy đủ). Đổi profile, ẩn danh, kéo đổi chỗ phím ngay trên bàn phím được giữ khi app gửi cài đặt cũ hơn; phần nào sửa sau thì thắng.
+Cài đặt nằm trong app, cùng nhóm với Android. Nút ⚙ ở góc trái thanh gợi ý chỉ còn thao tác nhanh: đổi profile, ẩn danh, emoji, sao lưu/khôi phục đầy đủ và xoá dữ liệu học, vì từ đã học chỉ bàn phím giữ (ghi sang app cần Truy cập đầy đủ). Đổi profile, ẩn danh, kéo đổi chỗ phím ngay trên bàn phím được giữ khi app gửi cài đặt cũ hơn; phần nào sửa sau thì thắng.
 
 Gói `.ngram` dựng bằng pipeline sẵn có của repo, nạp trong app, tối đa 32 MiB. Bàn phím ánh xạ gói từ tệp (mmap) thay vì đọc hết vào RAM, để gói lớn không vượt giới hạn bộ nhớ của keyboard extension. Tệp tải bằng Safari nằm ở **iCloud Drive › Tải về**: trong bộ chọn tệp, chạm ‹ về màn Duyệt rồi vào iCloud Drive (xem [docs/language-pack.md](../docs/language-pack.md#6-nạp-vào-bàn-phím)). Nạp/xoá VI và EN riêng. Không học EN; ẩn danh tắt ghi dữ liệu học. Xoá dữ liệu học không đụng các gói. Sao lưu iOS dùng JSON có phiên bản, không dùng ZIP Android: app xuất cài đặt (cấu hình, profile, gõ tắt, gói), ⚙ trên bàn phím xuất bản đầy đủ có cả từ đã học nhưng không kèm gói, để vừa bộ nhớ của bàn phím. Khôi phục kiểm tra dữ liệu và yêu cầu xác nhận trước khi thay thế.
 

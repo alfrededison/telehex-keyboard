@@ -8,7 +8,7 @@ class SymbolPagesTest {
     /** Bố cục mặc định đến 0.7.0: dữ liệu cũ (lớp đi theo chữ) được chuyển trên bố cục này. */
     private val legacy = LayoutModel(
         listOf(
-            listOf("w", "r", "y", KeyCode.SETTINGS, "u", "o", KeyCode.NUMBERS),
+            listOf("w", "r", "y", LegacySettingsKey.CODE, "u", "o", KeyCode.NUMBERS),
             listOf("q", "e", "t", "f", "h", "i", "p"),
             listOf("a", "s", "d", "g", "j", "k", "l"),
             listOf("z", "x", "c", "v", "b", "n", "m"),
@@ -28,11 +28,12 @@ class SymbolPagesTest {
     @Test
     fun defaultPagesFollowGboard() {
         val p = KeyCode.PAGE
-        val bottom = { comma: String, dot: String -> listOf(KeyCode.DIAL, comma, null, null, null, dot, KeyCode.ENTER) }
+        // Phím 1/2 ở ô ☺ (thay 1234): lưới không còn ô nào khác
+        val bottom = { comma: String, dot: String -> listOf(p, comma, null, null, null, dot, KeyCode.ENTER) }
         assertEquals(
             listOf(
-                row("1 3 5 7 9 0") + KeyCode.NUMBERS,
-                listOf(p) + row("2 4 6 8 ( )"),
+                row("1 3 5 7 9 0") + KeyCode.BACKSPACE,
+                listOf(KeyCode.NUMBERS) + row("2 4 6 8 ( )"),
                 row("@ # $ _ & - +"),
                 row("* \" ' : / ! ?"),
                 bottom(",", "."),
@@ -41,8 +42,8 @@ class SymbolPagesTest {
         )
         assertEquals(
             listOf(
-                row("~ | √ ÷ § \\") + KeyCode.NUMBERS,
-                listOf(p) + row("` • π × { }"),
+                row("~ | √ ÷ § \\") + KeyCode.BACKSPACE,
+                listOf(KeyCode.NUMBERS) + row("` • π × { }"),
                 row("£ ₫ € ¥ ^ ° ="),
                 row("% © ® ; ✓ [ ]"),
                 bottom("<", ">"),
@@ -66,11 +67,11 @@ class SymbolPagesTest {
     }
 
     @Test
-    fun emptySettingsAndPunctuationCellsKeepTheLetterLayerKeys() {
-        // Dữ liệu cũ không có giá trị ở ô ⚙ / , / . nên lớp 123 vẫn hiện các phím đó; phím 1/2 ở chỗ chữ Z
+    fun emptyPunctuationCellsKeepTheLetterLayerKeys() {
+        // Dữ liệu cũ không có giá trị ở ô , / . nên lớp 123 vẫn hiện các phím đó; phím 1/2 ở chỗ chữ Z
         for (page in legacyPages) {
             val rendered = SymbolPages.render(legacy, page)
-            assertEquals(KeyCode.SETTINGS, rendered[0][3])
+            assertEquals(KeyCode.DIAL, rendered[4][0])
             assertEquals(",", rendered[4][1])
             assertEquals(".", rendered[4][5])
             assertEquals(KeyCode.PAGE, rendered[3][0])
@@ -85,18 +86,18 @@ class SymbolPagesTest {
     }
 
     @Test
-    fun valuesStayInTheSettingsCellWhenSettingsMoves() {
-        // ⚙ ↔ Q: lớp 123 gắn theo ô nên vẫn y nguyên, ô ⚙ mới hiện số 1, ô Q mới hiện phím 1/2
-        val l = LayoutModel.DEFAULT.withSwapped(1 to 0, 0 to 0)
+    fun valuesStayInTheEmojiCellWhenEmojiMoves() {
+        // ☺ ↔ Q: lớp 123 gắn theo ô nên vẫn y nguyên, ô ☺ mới hiện số 1, ô Q mới hiện phím 1/2
+        val l = LayoutModel.DEFAULT.withSwapped(4 to 0, 0 to 0)
         assertEquals(SymbolPages.DEFAULT, KeyLayers.reconcileSymbols(l, SymbolPages.DEFAULT))
         val rendered = SymbolPages.render(l, SymbolPages.DEFAULT[0])
         assertEquals("1", rendered[0][0])
-        assertEquals(KeyCode.PAGE, rendered[1][0])
+        assertEquals(KeyCode.PAGE, rendered[4][0])
     }
 
     @Test
     fun hiddenValuesPreferLetterCellsOverAnEmptySettingsCell() {
-        // 123 ↔ W trên bố cục cũ: số 2 bị che sang ô chữ vừa trống (0,6), không chiếm ô ⚙ trống (0,3) đứng trước
+        // 123 ↔ W trên bố cục cũ: số 2 bị che sang ô chữ vừa trống (0,6), không chiếm ô ⚙ cũ (0,3) đứng trước
         val l = legacy.withSwapped(0 to 6, 0 to 0)
         val pages = KeyLayers.reconcileSymbols(l, legacyPages)
         assertEquals("2", pages[0][0, 6])
