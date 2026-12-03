@@ -12,6 +12,12 @@ final class HomeViewController: UIViewController {
     private let settings = AppSettings.shared
     private lazy var preview = KeyboardDriver(preferences: settings.preferences, document: { [unowned self] in self.document }, traits: { (.default, .none) })
     private let reachNote = UILabel()
+    #if DEBUG
+    /// Chiều cao bàn phím nhúng. Input view thường bị iOS ghim chiều cao (đặt `frame` mới không ăn, ràng buộc riêng thua
+    /// `inputHeight` của hệ thống), nên đổi sang bố cục cao hơn (hàng số) thì lưới bị thu nhỏ. Bọc trong `UIInputView`
+    /// `allowsSelfSizing` thì host cao theo ràng buộc này.
+    private var previewHeight: NSLayoutConstraint?
+    #endif
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -142,8 +148,21 @@ final class HomeViewController: UIViewController {
         if ProcessInfo.processInfo.arguments.contains("--embedded-preview") {
             preview.files.presenter = self
             let keyboard = preview.view
-            keyboard.frame = CGRect(x: 0, y: 0, width: view.bounds.width, height: 300)
-            textView.inputView = keyboard
+            let host = UIInputView(frame: CGRect(x: 0, y: 0, width: view.bounds.width, height: 300), inputViewStyle: .default)
+            host.allowsSelfSizing = true
+            host.translatesAutoresizingMaskIntoConstraints = false
+            keyboard.translatesAutoresizingMaskIntoConstraints = false
+            host.addSubview(keyboard)
+            let height = keyboard.heightAnchor.constraint(equalToConstant: 300)
+            NSLayoutConstraint.activate([
+                keyboard.topAnchor.constraint(equalTo: host.topAnchor),
+                keyboard.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+                keyboard.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+                keyboard.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+                height
+            ])
+            previewHeight = height
+            textView.inputView = host
             // Cao như bàn phím thật (cùng công thức với KeyboardViewController) để ảnh chụp/video giống thực tế.
             keyboard.onHeightChange = { [weak self] in self?.sizePreview() }
             DispatchQueue.main.async { [weak self] in self?.sizePreview() }
@@ -166,9 +185,8 @@ final class HomeViewController: UIViewController {
         let screenHeight = view.window?.windowScene?.screen.bounds.height ?? view.bounds.height
         let height = HexKeyboardView.height(for: width, screenHeight: screenHeight, spec: preview.preferences.profile.spec) * preview.preferences.configuration.heightScale
             + keyboard.extraHeight + (view.window?.safeAreaInsets.bottom ?? 0)
-        guard abs(keyboard.frame.height - height) > 0.5 || keyboard.frame.width != width else { return }
-        keyboard.frame = CGRect(x: 0, y: 0, width: width, height: height)
-        textView.reloadInputViews()
+        guard let previewHeight, abs(previewHeight.constant - height) > 0.5 else { return }
+        previewHeight.constant = height
     }
     #endif
 

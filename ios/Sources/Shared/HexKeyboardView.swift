@@ -297,6 +297,13 @@ final class HexKeyboardView: UIView {
     var extraHeight: CGFloat { inlineDocuments.isEmpty ? 0 : Self.editorRowHeight }
     /// Những gì quyết định chiều cao bàn phím; đổi thì báo `onHeightChange`.
     private var reportedHeightKey = ""
+    private func reportHeightChange() {
+        let spec = preferences.profile.spec
+        let heightKey = "\(extraHeight)|\(spec.isHex)|\(spec.span)|\(spec.rowSizes.count)|\(preferences.configuration.heightScale)"
+        guard reportedHeightKey != heightKey else { return }
+        reportedHeightKey = heightKey
+        DispatchQueue.main.async { [weak self] in self?.onHeightChange?() }
+    }
     /// Dialpad 4×4 như Android: cột cuối là `-`, cách, ⌫, ↵.
     static let dialpadKeys = ["1","2","3","-", "4","5","6"," ", "7","8","9","⌫", "ABC","0",".","\n"]
     static let dialpadHints = ["1":"(","2":")","3":"/","4":"*","5":"#","6":"-","7":";","8":":","9":"=","0":"+",".":","]
@@ -439,6 +446,9 @@ final class HexKeyboardView: UIView {
         self.english = english; self.uppercase = uppercase; suggestions = candidates
         mode.setTitle((inlineDocuments.isEmpty ? english : inlineSession.englishMode) ? "EN" : "VI", for: .normal)
         if currentProfile != preferences.profile { reloadKeys() }
+        // Đổi bố cục/chiều cao khi bàn phím đang ẩn: layoutSubviews chưa chạy, phải báo ngay để host cỡ lại trước khi
+        // bàn phím hiện, không thì lưới bị thu nhỏ vào chiều cao cũ.
+        reportHeightChange()
         applyTheme()
         for (button, index, code) in keys { decorate(button, code: code, index: index) }
         candidateStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -922,11 +932,7 @@ final class HexKeyboardView: UIView {
             editorBar.frame = CGRect(x: editorLeft, y: (bar - 40) / 2, width: max(0, editorRight - editorLeft), height: 40)
         }
         let top: CGFloat = bar + extraHeight + Self.gridTop
-        let heightKey = "\(extraHeight)|\(preferences.profile.spec.isHex)|\(preferences.profile.spec.span)|\(preferences.profile.spec.rowSizes.count)|\(preferences.configuration.heightScale)"
-        if reportedHeightKey != heightKey {
-            reportedHeightKey = heightKey
-            DispatchQueue.main.async { [weak self] in self?.onHeightChange?() }
-        }
+        reportHeightChange()
         let scale: CGFloat = preferences.configuration.oneHand == 0 ? 1 : 0.8
         let span = bounds.width * scale
         let bottom = Self.gridBottom + safeAreaInsets.bottom

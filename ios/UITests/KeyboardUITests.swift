@@ -43,6 +43,8 @@ final class KeyboardUITests: XCTestCase {
         // Hàng số: 10 lục giác nhỏ trên lưới tổ ong; chữ ngay dưới vẫn gõ đúng.
         for key in ["1","2","0","q"] { app.buttons["key-\(key)"].recordedTap(in: app) }
         XCTAssertEqual(app.textViews["typing-field"].value as? String,"120q")
+        // Bàn phím cao thêm cho hàng số: lục giác vẫn rộng hết bề ngang, không bị thu nhỏ theo chiều cao cũ.
+        XCTAssertEqual(app.buttons["key-q"].frame.width, (app.frame.width - 16) / 7.5, accuracy: 1)
         XCTAssertLessThan(app.buttons["key-1"].frame.width, app.buttons["key-q"].frame.width)
         XCTAssertLessThanOrEqual(app.buttons["key-1"].frame.maxY, app.buttons["key-q"].frame.minY + 0.5)
         // Lớp 123: hàng số vẫn là số, phím 1/2 ở ô ☺.
