@@ -35,6 +35,31 @@ final class KeyboardUITests: XCTestCase {
         for _ in 0..<4 where !app.navigationBars["TeleHex"].exists { back(app) }
         for _ in 0..<6 where !app.textViews["typing-field"].isHittable { app.recordedSwipe(from: CGVector(dx: 0.5, dy: 0.3), to: CGVector(dx: 0.5, dy: 0.8)) }
     }
+    /// Xoay ngang: bàn phím dùng profile Truyền thống chia đôi, thấp; xoay lại dọc về tổ ong. Chạm chỉ khi dọc (dấu chạm
+    /// của bản quay theo khung dọc).
+    func testLandscapeSplitLayout() {
+        XCUIDevice.shared.orientation = .portrait
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        let app = preview()
+        XCTAssertTrue(app.buttons["key-q"].waitForExistence(timeout: 5))
+        let portraitQ = app.buttons["key-q"].frame.width
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 2)
+        let t = app.buttons["key-t"].frame, y = app.buttons["key-y"].frame, space = app.buttons["key- "].frame
+        // Hai nửa sát hai mép, chừa vùng an toàn (Dynamic Island)
+        XCTAssertLessThan(app.buttons["key-q"].frame.minX, app.frame.minX + 80, "nửa trái sát mép")
+        XCTAssertGreaterThan(app.buttons["key-p"].frame.maxX, app.frame.maxX - 80, "nửa phải sát mép")
+        XCTAssertGreaterThan(y.minX - t.maxX, 100, "chia đôi")
+        XCTAssertLessThan(space.minX, t.maxX); XCTAssertGreaterThan(space.maxX, y.minX)
+        // Bàn phím (thanh gợi ý + lưới) khoảng nửa màn
+        let top = app.buttons["key-q"].frame.minY - 50
+        XCTAssertLessThan(app.frame.maxY - top, app.frame.height * 0.62)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertEqual(app.buttons["key-q"].frame.width, portraitQ, accuracy: 1)
+        Thread.sleep(forTimeInterval: 1)
+    }
     func testHexNumberRowLayout() {
         let app = preview()
         openSettings("layout-option-builtin.hexNum", in: app)

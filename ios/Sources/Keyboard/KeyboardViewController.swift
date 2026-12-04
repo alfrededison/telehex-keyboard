@@ -42,9 +42,15 @@ final class KeyboardViewController: UIInputViewController {
     }
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        let screenHeight = view.window?.windowScene?.screen.bounds.height ?? 800
+        // Màn ngang: profile ngang, lưới thấp theo chiều cao màn, chia đôi. Chưa gắn vào cửa sổ thì chưa biết màn: giữ hướng
+        // cũ (iPad dọc rộng hơn 800pt, không được coi là ngang).
+        let window = view.window?.windowScene?.screen.bounds.size
+        if let window { driver.setLandscape(window.width > window.height) }
+        let screen = window ?? CGSize(width: view.bounds.width, height: 800)
         // Lưới cao theo bề rộng; vùng home indicator cộng thêm bên dưới để hàng cuối không bị che.
-        height?.constant = HexKeyboardView.height(for: view.bounds.width, screenHeight: screenHeight, spec: driver.preferences.profile.spec) * driver.preferences.configuration.heightScale + driver.view.extraHeight + view.safeAreaInsets.bottom
+        height?.constant = HexKeyboardView.height(for: view.bounds.width, screenHeight: screen.height, spec: driver.preferences.profile.spec,
+                                                  landscape: driver.preferences.landscape) * driver.preferences.configuration.heightScale
+            + driver.view.extraHeight + view.safeAreaInsets.bottom
     }
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)

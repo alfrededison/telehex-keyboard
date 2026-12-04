@@ -26,6 +26,7 @@ final class AppSettings {
         guard let reported = SharedSettings.newerKeyboardProfiles(in: shared()) else { return }
         var next = preferences.configuration
         next.profiles = reported.profiles; next.activeProfile = reported.activeProfile
+        if let landscape = reported.landscapeProfile { next.landscapeProfile = landscape }
         next.normalize()
         if next.valid() && next != preferences.configuration { preferences.configuration = next }
     }

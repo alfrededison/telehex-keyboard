@@ -141,11 +141,11 @@ extension HexKeyboardView {
         startPanel(name)
         switch name {
         case "settings":
-            section("Profile")
-            for profile in preferences.allProfiles {
+            section(preferences.landscape ? "Profile màn ngang" : "Profile")
+            for profile in preferences.landscape ? preferences.landscapeProfiles : preferences.allProfiles {
                 row(profile.name,id: "profile-\(profile.id)",style: profile.id == preferences.profile.id ? .checked : .plain,
                     detail: profile.builtIn ? profile.spec.title : nil) { view in
-                    view.preferences.configuration.activeProfile = profile.id; view.onPreferencesChanged?(); view.show("settings")
+                    view.preferences.select(profile.id); view.onPreferencesChanged?(); view.show("settings")
                 }
             }
             section("Quyền riêng tư")

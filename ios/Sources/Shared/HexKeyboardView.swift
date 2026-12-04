@@ -288,6 +288,10 @@ final class HexKeyboardView: UIView {
 
     /// Kích thước chung với Android: lề 8, khe 3, thanh gợi ý 52, lề trên/dưới lưới 6.
     static let barHeight: CGFloat = 52, pad: CGFloat = 8, gridTop: CGFloat = 6, gridBottom: CGFloat = 6
+    /// Màn ngang (như Android, `Landscape`): thanh gợi ý thấp hơn, phím rộng tối đa khi chia đôi.
+    static let landscapeBarHeight = CGFloat(LayoutBridge.shared.landscapeBar), maxSplitKey = CGFloat(LayoutBridge.shared.maxSplitKey)
+    /// Chiều cao thanh gợi ý theo hướng màn.
+    var barHeight: CGFloat { preferences.landscape ? Self.landscapeBarHeight : Self.barHeight }
     /// Lề hai bên lưới phím chữ nhật: phím đã có khe riêng nên chỉ 2pt (8pt làm phím hẹp và thấp hơn ~3%), như Android.
     /// Lục giác ở mép lệch ½ ô cần lề `pad`.
     static func gridPad(_ spec: GridSpec) -> CGFloat { spec.isHex ? pad : 2 }
@@ -299,7 +303,7 @@ final class HexKeyboardView: UIView {
     private var reportedHeightKey = ""
     private func reportHeightChange() {
         let spec = preferences.profile.spec
-        let heightKey = "\(extraHeight)|\(spec.isHex)|\(spec.span)|\(spec.rowSizes.count)|\(preferences.configuration.heightScale)"
+        let heightKey = "\(extraHeight)|\(spec.isHex)|\(spec.span)|\(spec.rowSizes.count)|\(preferences.configuration.heightScale)|\(preferences.landscape)"
         guard reportedHeightKey != heightKey else { return }
         reportedHeightKey = heightKey
         DispatchQueue.main.async { [weak self] in self?.onHeightChange?() }
@@ -396,7 +400,14 @@ final class HexKeyboardView: UIView {
     static let hexMaxKey: CGFloat = 60
     /// Giữ ⌫ (trên lưới và trên thanh gợi ý) bao lâu thì xoá liên tục, và nhịp xoá: như mặc định của Android (450 ms, 50 ms).
     static let backspaceHold: TimeInterval = 0.45, backspaceRepeat: TimeInterval = 0.05
-    static func height(for width: CGFloat, screenHeight: CGFloat, spec: GridSpec = .hex7) -> CGFloat {
+    /// Chiều cao bàn phím (chưa nhân `heightScale`). Màn ngang ([landscape], profile chữ nhật): bước hàng theo chiều cao màn
+    /// (`Landscape.rowPitch`, thanh gợi ý + lưới khoảng 55% màn), như Android.
+    static func height(for width: CGFloat, screenHeight: CGFloat, spec: GridSpec = .hex7, landscape: Bool = false) -> CGFloat {
+        if landscape && spec.allowsLandscape {
+            let chrome = landscapeBarHeight + gridTop + gridBottom, rows = spec.rowSizes.count
+            let pitch = CGFloat(LayoutBridge.shared.landscapeRowPitch(screenHeight: Double(screenHeight), chrome: Double(chrome), rows: Int32(rows)))
+            return chrome + CGFloat(rows) * pitch
+        }
         let fullWidth: CGFloat = max(0,width - 2 * gridPad(spec)) / spec.span
         let keyWidth: CGFloat = spec.isHex ? min(fullWidth, hexMaxKey) : fullWidth
         let grid: CGFloat = spec.isHex ? keyWidth * spec.hexHeight : CGFloat(spec.rowSizes.count) * min(keyWidth * rectRowRatio, rectMaxRow)
@@ -694,10 +705,12 @@ final class HexKeyboardView: UIView {
     private var keyWidth: CGFloat { keys.first { KeyboardProfile.isLetter($0.2) && !$0.0.isHidden }?.0.bounds.width ?? 40 }
     /// Độ lệch chạm đã học (điểm), theo profile và chữ. Bản trước 0.1.2 lưu theo tỷ lệ bề rộng phím (khoá không có "pt:") nên
     /// bỏ đi, học lại.
-    private func offsetKey(_ letter: String) -> String { "pt:" + preferences.profile.id + ":" + letter }
+    /// Màn ngang học riêng ("pt:land:<profile>:<chữ>") vì phím khác cỡ.
+    private var offsetPrefix: String { "pt:" + (preferences.landscape ? "land:" : "") + preferences.profile.id + ":" }
+    private func offsetKey(_ letter: String) -> String { offsetPrefix + letter }
     private func learnedOffsets() -> [String: GridPoint] {
         var out: [String: GridPoint] = [:]
-        let prefix = "pt:" + preferences.profile.id + ":"
+        let prefix = offsetPrefix
         for (name, value) in preferences.configuration.offsets where name.hasPrefix(prefix) && value.count == 2 {
             out[String(name.dropFirst(prefix.count))] = GridPoint(x: Float(value[0]), y: Float(value[1]))
         }
@@ -896,25 +909,27 @@ final class HexKeyboardView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         invalidateTouchCells()
-        let bar = Self.barHeight, pad = Self.pad
-        globe.frame = CGRect(x: 4, y: (bar - 34) / 2, width: 40, height: 34)
+        let bar = barHeight, pad = Self.pad
+        // Màn ngang trên máy Face ID: chừa vùng an toàn hai bên (tai thỏ, Dynamic Island), như bàn phím hệ thống
+        let sideL = safeAreaInsets.left, sideR = safeAreaInsets.right, inner = max(1, bounds.width - sideL - sideR)
+        globe.frame = CGRect(x: sideL + 4, y: (bar - 34) / 2, width: 40, height: 34)
         // ⚙ và clipboard cùng ẩn/hiện với VI/EN (ẩn khi đang mở bảng hay sửa lớp phím); clipboard chỉ khi bật lịch sử.
         settingsButton.isHidden = mode.isHidden; clipboardButton.isHidden = mode.isHidden || !clipboardEnabled
-        var barLeft: CGFloat = globe.isHidden ? 4 : 46
+        var barLeft: CGFloat = sideL + (globe.isHidden ? 4 : 46)
         for button in [settingsButton, clipboardButton] {
             button.frame = CGRect(x: barLeft, y: (bar - 34) / 2, width: 38, height: 34)
             if !button.isHidden { barLeft += 38 }
         }
         mode.frame = CGRect(x: barLeft, y: (bar - 34) / 2, width: 44, height: 34)
-        backspace.frame = CGRect(x: bounds.width - 54, y: (bar - 34) / 2, width: 50, height: 34)
+        backspace.frame = CGRect(x: bounds.width - sideR - 54, y: (bar - 34) / 2, width: 50, height: 34)
         more.frame = CGRect(x: backspace.frame.minX - 40, y: (bar - 34) / 2, width: 40, height: 34)
         // Thanh trên của bảng: ‹ bảng cha | tiêu đề | Xong (trước ⌫ nếu ⌫ đang hiện).
-        let doneRight = backspace.isHidden ? bounds.width - pad - 4 : backspace.frame.minX - 4
+        let doneRight = backspace.isHidden ? bounds.width - sideR - pad - 4 : backspace.frame.minX - 4
         panelBack.frame = CGRect(x: doneRight - 64, y: 0, width: 64, height: bar)
-        panelUp.frame = CGRect(x: pad - 2, y: 0, width: 120, height: bar)
+        panelUp.frame = CGRect(x: sideL + pad - 2, y: 0, width: 120, height: bar)
         let titleInset = max(bounds.width - panelBack.frame.minX, panelUp.frame.maxX) + 4
         panelTitle.frame = CGRect(x: titleInset, y: 0, width: max(0, bounds.width - 2 * titleInset), height: bar)
-        let candidatesLeft: CGFloat = mode.isHidden ? pad : mode.frame.maxX + 2
+        let candidatesLeft: CGFloat = mode.isHidden ? sideL + pad : mode.frame.maxX + 2
         let candidatesRight = more.isHidden ? backspace.frame.minX - 2 : more.frame.minX
         candidateScroll.frame = CGRect(x: candidatesLeft, y: 0, width: max(0,candidatesRight - candidatesLeft), height: bar)
         let dividers = CGFloat(max(0, slotCount - 1)) / max(1, UIScreen.main.scale)
@@ -925,39 +940,53 @@ final class HexKeyboardView: UIView {
         // Sửa lớp phím: sáu nút chọn lớp nằm ngay chỗ thanh gợi ý. Trình soạn chữ: hàng ô nhập rộng dưới thanh trên, bàn phím
         // cao thêm `extraHeight` nên lưới phím không bị thu nhỏ.
         if extraHeight > 0 {
-            editorBar.frame = CGRect(x: pad, y: bar + 2, width: bounds.width - 2 * pad, height: Self.editorRowHeight - 6)
+            editorBar.frame = CGRect(x: sideL + pad, y: bar + 2, width: inner - 2 * pad, height: Self.editorRowHeight - 6)
         } else {
-            let editorLeft: CGFloat = !mode.isHidden ? mode.frame.maxX + 4 : !globe.isHidden ? globe.frame.maxX + 4 : pad
-            let editorRight: CGFloat = backspace.isHidden ? bounds.width - pad : backspace.frame.minX - 4
+            let editorLeft: CGFloat = !mode.isHidden ? mode.frame.maxX + 4 : !globe.isHidden ? globe.frame.maxX + 4 : sideL + pad
+            let editorRight: CGFloat = backspace.isHidden ? bounds.width - sideR - pad : backspace.frame.minX - 4
             editorBar.frame = CGRect(x: editorLeft, y: (bar - 40) / 2, width: max(0, editorRight - editorLeft), height: 40)
         }
         let top: CGFloat = bar + extraHeight + Self.gridTop
         reportHeightChange()
-        let scale: CGFloat = preferences.configuration.oneHand == 0 ? 1 : 0.8
-        let span = bounds.width * scale
+        let spec = preferences.profile.spec
+        // Màn ngang: bỏ chế độ một tay, lưới thấp theo chiều cao bàn phím (đã tính theo màn), chia đôi nếu bật.
+        let landscape = preferences.landscape && spec.allowsLandscape
+        let oneHand = landscape ? 0 : preferences.configuration.oneHand
+        let scale: CGFloat = oneHand == 0 ? 1 : 0.8
+        let span = inner * scale
         let bottom = Self.gridBottom + safeAreaInsets.bottom
-        let spec = preferences.profile.spec, available = max(1,bounds.height - top - bottom)
+        let available = max(1,bounds.height - top - bottom)
         // Tổ ong: lục giác đều, mép trên từng hàng theo `hexRowTops`. Truyền thống: bước hàng 1,44 bề rộng ô, không vượt chiều
         // cao còn lại.
         let gridPad = Self.gridPad(spec), hexTops = spec.isHex ? spec.hexRowTops : []
-        let width = spec.isHex ? max(1,min((span - 2 * gridPad) / spec.span, available / spec.hexHeight, Self.hexMaxKey)) : max(1,(span - 2 * gridPad) / spec.span)
-        let height = spec.isHex ? width * 2 / HexShape.sqrt3 : min(width * Self.rectRowRatio, Self.rectMaxRow, available / CGFloat(spec.rowSizes.count))
-        let left = (span - width * spec.span) / 2 + (preferences.configuration.oneHand == 2 ? bounds.width - span : 0)
+        var width = spec.isHex ? max(1,min((span - 2 * gridPad) / spec.span, available / spec.hexHeight, Self.hexMaxKey)) : max(1,(span - 2 * gridPad) / spec.span)
+        // Chia đôi: phím rộng tối đa `maxSplitKey`, nửa phải dời sát mép phải; khoảng giữa hẹp hơn hai ô thì không chia.
+        var splitGap: CGFloat = 0
+        if landscape && preferences.configuration.splitLandscape {
+            let splitWidth = min(width, Self.maxSplitKey), gap = span - 2 * gridPad - splitWidth * spec.span
+            if gap >= 2 * splitWidth { width = splitWidth; splitGap = gap }
+        }
+        let height = spec.isHex ? width * 2 / HexShape.sqrt3
+            : min(width * Self.rectRowRatio, landscape ? .greatestFiniteMagnitude : Self.rectMaxRow, available / CGFloat(spec.rowSizes.count))
+        let left = sideL + (splitGap > 0 ? gridPad : (span - width * spec.span) / 2 + (oneHand == 2 ? inner - span : 0))
         for (button,index,code) in keys {
             if dialpad {
                 let gap: CGFloat = 6, weights: [CGFloat] = [90, 90, 90, 86]
-                let totalWidth = bounds.width - 2 * pad - 3 * gap, rowHeight = max(1,(bounds.height - top - bottom - 2 - 3 * gap) / 4)
+                let totalWidth = inner - 2 * pad - 3 * gap, rowHeight = max(1,(bounds.height - top - bottom - 2 - 3 * gap) / 4)
                 let widths = weights.map { totalWidth * $0 / weights.reduce(0, +) }
                 let column = index % 4, row = index / 4
-                let x = pad + widths.prefix(column).reduce(0, +) + CGFloat(column) * gap
+                let x = sideL + pad + widths.prefix(column).reduce(0, +) + CGFloat(column) * gap
                 button.frame = CGRect(x: x,y: top + CGFloat(row) * (rowHeight + gap),width: widths[column],height: rowHeight)
             } else {
-                let row = spec.position(index).row, cell = width * spec.width(index)
-                button.frame = CGRect(x: left + spec.left(index) * width, y: top + (spec.isHex ? hexTops[row] * width : CGFloat(row) * height),
-                                      width: cell * CGFloat(code == " " ? spec.spaceCells : 1), height: spec.isHex ? cell * 2 / HexShape.sqrt3 * spec.stretches[row] : height)
+                let row = spec.position(index).row, cell = width * spec.width(index), cells = code == " " ? spec.spaceCells : 1
+                // Phím có ô ở cả hai nửa (phím cách) nối liền qua khoảng giữa
+                let shift = splitGap > 0 && spec.isRightHalf(index) ? splitGap : 0
+                let bridge = splitGap > 0 && !spec.isRightHalf(index) && spec.isRightHalf(index + cells - 1) ? splitGap : 0
+                button.frame = CGRect(x: left + spec.left(index) * width + shift, y: top + (spec.isHex ? hexTops[row] * width : CGFloat(row) * height),
+                                      width: cell * CGFloat(cells) + bridge, height: spec.isHex ? cell * 2 / HexShape.sqrt3 * spec.stretches[row] : height)
             }
         }
-        panel.frame = CGRect(x: pad,y: bar,width: bounds.width - 2 * pad,height: max(1,bounds.height - bar - safeAreaInsets.bottom - 4))
+        panel.frame = CGRect(x: sideL + pad,y: bar,width: inner - 2 * pad,height: max(1,bounds.height - bar - safeAreaInsets.bottom - 4))
         panelStack.frame = CGRect(x: 0,y: 4,width: panel.bounds.width,height: panelStack.systemLayoutSizeFitting(CGSize(width: panel.bounds.width,height: UIView.layoutFittingCompressedSize.height),withHorizontalFittingPriority: .required,verticalFittingPriority: .fittingSizeLevel).height)
         panel.contentSize = CGSize(width: panelStack.bounds.width, height: panelStack.bounds.height + 12)
         let bannerSize = banner.sizeThatFits(CGSize(width: bounds.width - 76, height: bar))

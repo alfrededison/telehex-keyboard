@@ -146,6 +146,13 @@ final class KeyboardDriver {
         update()
         view.superview?.setNeedsLayout()
     }
+    /// Đổi hướng màn: profile đang hiện đổi (profile ngang), ô kề cho sửa gõ sai và lưới phím theo.
+    func setLandscape(_ landscape: Bool) {
+        guard preferences.landscape != landscape else { return }
+        preferences.landscape = landscape
+        session.configureVocabulary(preferences)
+        update()
+    }
     func reloadVocabulary() {
         generation += 1; let request = generation
         session.reset(); session.vocabulary = nil

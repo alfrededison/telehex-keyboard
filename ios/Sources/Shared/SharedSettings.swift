@@ -24,12 +24,14 @@ enum SharedSettings {
     /// Phần "chung": mọi thứ trừ profile, ẩn danh và độ lệch chạm (bàn phím tự học).
     static func general(_ configuration: KeyboardConfiguration) -> KeyboardConfiguration {
         var copy = configuration
-        copy.profiles = []; copy.activeProfile = ""; copy.incognito = false; copy.offsets = [:]
+        copy.profiles = []; copy.activeProfile = ""; copy.landscapeProfile = ""; copy.incognito = false; copy.offsets = [:]
         return copy
     }
     static func parts(changedFrom old: KeyboardConfiguration, to new: KeyboardConfiguration) -> Set<Part> {
         var result = Set<Part>()
-        if old.profiles != new.profiles || old.activeProfile != new.activeProfile { result.insert(.profiles) }
+        if old.profiles != new.profiles || old.activeProfile != new.activeProfile || old.landscapeProfile != new.landscapeProfile {
+            result.insert(.profiles)
+        }
         if old.incognito != new.incognito { result.insert(.incognito) }
         if general(old) != general(new) { result.insert(.general) }
         return result
@@ -53,13 +55,18 @@ enum SharedSettings {
         return value.valid() ? value : nil
     }
 
-    struct KeyboardProfiles: Codable, Equatable { var profiles: [KeyboardProfile]; var activeProfile: String }
+    struct KeyboardProfiles: Codable, Equatable {
+        var profiles: [KeyboardProfile]; var activeProfile: String
+        /// Bàn phím trước khi có màn ngang không báo trường này.
+        var landscapeProfile: String?
+    }
     static let keyboardProfilesKey = "telehex.shared.keyboardProfiles", keyboardProfilesStampKey = "telehex.shared.keyboardProfilesStamp"
 
     /// Bàn phím (có Truy cập đầy đủ, nên ghi được group): báo danh sách profile và profile đang dùng, gồm cả profile tạo khi
     /// kéo đổi chỗ phím, để app hiện đúng. Chỉ ghi khi đổi.
     static func reportKeyboardProfiles(_ configuration: KeyboardConfiguration, in store: UserDefaults?, now: Date = Date()) {
-        guard let store, let data = try? JSONEncoder().encode(KeyboardProfiles(profiles: configuration.profiles, activeProfile: configuration.activeProfile)),
+        guard let store, let data = try? JSONEncoder().encode(KeyboardProfiles(profiles: configuration.profiles, activeProfile: configuration.activeProfile,
+                                                                             landscapeProfile: configuration.landscapeProfile)),
               store.data(forKey: keyboardProfilesKey) != data else { return }
         store.set(data, forKey: keyboardProfilesKey); store.set(now.timeIntervalSince1970, forKey: keyboardProfilesStampKey)
     }

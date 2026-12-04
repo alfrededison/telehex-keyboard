@@ -182,11 +182,24 @@ final class HomeViewController: UIViewController {
     #if DEBUG
     private func sizePreview() {
         let keyboard = preview.view, width = view.bounds.width
-        let screenHeight = view.window?.windowScene?.screen.bounds.height ?? view.bounds.height
-        let height = HexKeyboardView.height(for: width, screenHeight: screenHeight, spec: preview.preferences.profile.spec) * preview.preferences.configuration.heightScale
+        let window = view.window?.windowScene?.screen.bounds.size
+        if let window { preview.setLandscape(window.width > window.height) }
+        let screen = window ?? view.bounds.size
+        let height = HexKeyboardView.height(for: width, screenHeight: screen.height, spec: preview.preferences.profile.spec,
+                                            landscape: preview.preferences.landscape) * preview.preferences.configuration.heightScale
             + keyboard.extraHeight + (view.window?.safeAreaInsets.bottom ?? 0)
         guard let previewHeight, abs(previewHeight.constant - height) > 0.5 else { return }
         previewHeight.constant = height
+    }
+    #endif
+
+    #if DEBUG
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        // Xoay máy: bàn phím xem trước đổi profile và chiều cao như bàn phím thật
+        if ProcessInfo.processInfo.arguments.contains("--embedded-preview") {
+            coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.sizePreview() }
+        }
     }
     #endif
 

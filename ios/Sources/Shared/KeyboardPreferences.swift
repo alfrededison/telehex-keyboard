@@ -23,6 +23,8 @@ struct GridSpec: Equatable {
     let span: CGFloat
     let isHex: Bool
     let spaceCells: Int
+    /// Ô thuộc nửa phải khi chia đôi màn ngang, từng hàng.
+    let rightHalf: [[Bool]]
 
     private init(_ grid: IosGrid) {
         func numbers(_ values: [KotlinDouble]) -> [CGFloat] { values.map { CGFloat($0.doubleValue) } }
@@ -36,6 +38,7 @@ struct GridSpec: Equatable {
         span = CGFloat(grid.span)
         isHex = grid.isHex
         spaceCells = Int(grid.spaceCells)
+        rightHalf = grid.rightHalf.map { $0.map(\.boolValue) }
     }
 
     static let all: [GridSpec] = LayoutBridge.shared.grids().map(GridSpec.init)
@@ -55,6 +58,9 @@ struct GridSpec: Equatable {
     }
     func left(_ index: Int) -> CGFloat { let (row, column) = position(index); return lefts[row][column] }
     func width(_ index: Int) -> CGFloat { let (row, column) = position(index); return cellWidths[row][column] }
+    func isRightHalf(_ index: Int) -> Bool { let (row, column) = position(index); return rightHalf[row][column] }
+    /// Dùng được khi màn ngang: chỉ phím chữ nhật, như Android (`Landscape.allows`).
+    var allowsLandscape: Bool { LayoutBridge.shared.landscapeAllows(name: name) }
 }
 
 struct KeyboardProfile: Codable, Equatable, Identifiable {
@@ -109,6 +115,11 @@ struct KeyboardProfile: Codable, Equatable, Identifiable {
 struct KeyboardConfiguration: Codable, Equatable {
     var newToneStyle = false, lAsGrave = false, suggestions = true, incognito = false, glide = true
     var activeProfile = "builtin.default"
+    /// Profile dùng khi màn ngang: chỉ dạng chữ nhật, mặc định Truyền thống.
+    var landscapeProfile = KeyboardConfiguration.defaultLandscapeProfile
+    /// Chia đôi bàn phím khi màn ngang.
+    var splitLandscape = true
+    static let defaultLandscapeProfile = "builtin.qwerty"
     var profiles: [KeyboardProfile] = []
     var snippets: [String: String] = [:]
     var theme = 0, accent = 0, oneHand = 0, emojiGender = 0, emojiTone = 0
@@ -134,11 +145,15 @@ struct KeyboardConfiguration: Codable, Equatable {
     mutating func normalize() {
         for index in profiles.indices { profiles[index].migrateSettingsKey() }
         if !(KeyboardProfile.presets + profiles).contains(where: { $0.id == activeProfile }) { activeProfile = KeyboardProfile.presets[0].id }
+        if !landscapeValid { landscapeProfile = Self.defaultLandscapeProfile }
+    }
+    private var landscapeValid: Bool {
+        (KeyboardProfile.presets + profiles).contains { $0.id == landscapeProfile && $0.spec.allowsLandscape }
     }
     func valid() -> Bool {
         profiles.count <= 50 && profiles.allSatisfy({ $0.valid() && !$0.builtIn }) && Set(profiles.map(\.id)).count == profiles.count &&
         Set((KeyboardProfile.presets + profiles).map { $0.name.lowercased() }).count == KeyboardProfile.presets.count + profiles.count &&
-        (KeyboardProfile.presets + profiles).contains { $0.id == activeProfile } &&
+        (KeyboardProfile.presets + profiles).contains { $0.id == activeProfile } && landscapeValid &&
         (0...2).contains(theme) && (0...5).contains(accent) && (0...2).contains(oneHand) &&
         (0...2).contains(emojiGender) && (0...5).contains(emojiTone) &&
         heightScale.isFinite && (0.8...1.4).contains(heightScale) && swipeThreshold.isFinite && (12...80).contains(swipeThreshold) && holdDelay.isFinite && (0.4...2).contains(holdDelay) &&
@@ -153,6 +168,7 @@ extension KeyboardConfiguration {
         case newToneStyle, lAsGrave, suggestions, incognito, glide, activeProfile, profiles, snippets, theme, accent, oneHand
         case emojiGender, emojiTone, swipeThreshold, holdDelay, cursorDelay, touchAdaptation, autoCapitalization, rearrange
         case haptics, sound, heightScale, offsets, englishFallback, clipboardHistory, dynamicHitZones, stepSize
+        case landscapeProfile, splitLandscape
     }
     /// Trường thiếu (cấu hình hay bản sao lưu từ bản cũ hơn) lấy giá trị mặc định thay vì làm hỏng cả cấu hình.
     init(from decoder: Decoder) throws {
@@ -168,6 +184,7 @@ extension KeyboardConfiguration {
         try read(.haptics, &haptics); try read(.sound, &sound); try read(.heightScale, &heightScale); try read(.offsets, &offsets)
         try read(.englishFallback, &englishFallback); try read(.clipboardHistory, &clipboardHistory)
         try read(.dynamicHitZones, &dynamicHitZones); try read(.stepSize, &stepSize)
+        try read(.landscapeProfile, &landscapeProfile); try read(.splitLandscape, &splitLandscape)
     }
 }
 
@@ -198,23 +215,39 @@ final class KeyboardPreferences {
     var lAsGrave: Bool { get { configuration.lAsGrave } set { configuration.lAsGrave = newValue } }
     var suggestions: Bool { get { configuration.suggestions } set { configuration.suggestions = newValue } }
     var allProfiles: [KeyboardProfile] { KeyboardProfile.presets + configuration.profiles }
-    var profile: KeyboardProfile { allProfiles.first { $0.id == configuration.activeProfile } ?? KeyboardProfile.presets[0] }
+    /// Bàn phím đang ở màn ngang (chỉ bàn phím đặt, không lưu): [profile] là profile ngang, chỗ sửa profile và độ lệch chạm
+    /// cũng theo màn ngang.
+    var landscape = false
+    /// Profile đang hiện: profile ngang khi [landscape], không thì profile đang dùng.
+    var profile: KeyboardProfile { landscape ? landscapeProfile : portraitProfile }
+    var portraitProfile: KeyboardProfile { allProfiles.first { $0.id == configuration.activeProfile } ?? KeyboardProfile.presets[0] }
+    /// Profile chọn được cho màn ngang: chỉ dạng chữ nhật.
+    var landscapeProfiles: [KeyboardProfile] { allProfiles.filter { $0.spec.allowsLandscape } }
+    var landscapeProfile: KeyboardProfile {
+        landscapeProfiles.first { $0.id == configuration.landscapeProfile } ?? KeyboardProfile.builtIn(for: .qwerty)
+    }
+    /// Dùng [id] cho hướng màn đang hiện.
+    func select(_ id: String) {
+        if landscape { configuration.landscapeProfile = id } else { configuration.activeProfile = id }
+    }
     @discardableResult func saveProfile(_ edited: KeyboardProfile) -> Bool {
         guard edited.valid() else { return false }
         var copy = edited
         if copy.builtIn {
             let originalID = copy.id
             copy.id = UUID().uuidString; copy.name = uniqueName("Của tôi")
-            // Độ lệch chạm đã học đi theo bản sao (khoá "pt:<profile>:<chữ>")
-            let prefix = "pt:" + originalID + ":"
-            for (key,value) in configuration.offsets where key.hasPrefix(prefix) {
-                if configuration.offsets.count < 200 { configuration.offsets["pt:" + copy.id + ":" + key.dropFirst(prefix.count)] = value }
+            // Độ lệch chạm đã học đi theo bản sao (khoá "pt:<profile>:<chữ>", màn ngang "pt:land:<profile>:<chữ>")
+            for head in ["pt:", "pt:land:"] {
+                let prefix = head + originalID + ":"
+                for (key,value) in configuration.offsets where key.hasPrefix(prefix) {
+                    if configuration.offsets.count < 200 { configuration.offsets[head + copy.id + ":" + key.dropFirst(prefix.count)] = value }
+                }
             }
         }
         guard !allProfiles.contains(where: { $0.id != copy.id && $0.name.caseInsensitiveCompare(copy.name) == .orderedSame }) else { return false }
         if let index = configuration.profiles.firstIndex(where: { $0.id == copy.id }) { configuration.profiles[index] = copy }
         else { guard configuration.profiles.count < 50 else { return false }; configuration.profiles.append(copy) }
-        configuration.activeProfile = copy.id
+        select(copy.id)
         return true
     }
     /// Bàn phím: nhớ lúc tự sửa từng phần (đổi profile, ẩn danh, kéo đổi chỗ phím) để phần mới hơn thắng khi app gửi cài đặt.
@@ -257,7 +290,8 @@ final class KeyboardPreferences {
                 switch part {
                 case .general:
                     var merged = app
-                    merged.profiles = next.profiles; merged.activeProfile = next.activeProfile; merged.incognito = next.incognito; merged.offsets = next.offsets
+                    merged.profiles = next.profiles; merged.activeProfile = next.activeProfile; merged.landscapeProfile = next.landscapeProfile
+                    merged.incognito = next.incognito; merged.offsets = next.offsets
                     next = merged
                 case .profiles:
                     let ids = Set(app.profiles.map(\.id)), created = keyboardCreatedProfiles
@@ -272,6 +306,7 @@ final class KeyboardPreferences {
                         return copy
                     }
                     next.profiles = Array((app.profiles + keep).prefix(50)); next.activeProfile = app.activeProfile
+                    next.landscapeProfile = app.landscapeProfile
                 case .incognito: next.incognito = app.incognito
                 }
             }

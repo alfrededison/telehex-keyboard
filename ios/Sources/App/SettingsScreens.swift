@@ -24,6 +24,10 @@ enum SettingsScreens {
                 Row(title: "Profile", detail: screen.preferences.profile.name, id: "settings-profiles", kind: .navigate(profiles)),
                 Row(title: "Chỉnh sửa các lớp phím", id: "edit-layout", kind: .navigate { LayoutEditorViewController() }),
             ]),
+            Section(header: "Màn ngang", footer: "Khi xoay ngang, bàn phím dùng profile riêng kiểu phím chữ nhật, thấp hơn để vẫn thấy ứng dụng. Chia đôi đưa hai nửa sát hai mép cho hai ngón cái.", rows: [
+                Row(title: "Profile màn ngang", detail: screen.preferences.landscapeProfile.name, id: "settings-landscape-profiles", kind: .navigate(landscapeProfiles)),
+                Row(title: "Chia đôi bàn phím", id: "split-landscape", kind: .toggle(\.splitLandscape)),
+            ]),
             Section(footer: "Giữ một phím chữ đến khi nó nổi lên rồi kéo thả lên phím khác; lưu vào profile đang dùng (profile có sẵn tạo bản riêng). Cần cho phép Truy cập đầy đủ cho TeleHex; bật quyền xong là dùng được.", rows: [
                 Row(title: "Giữ kéo để đổi chỗ phím ngay trên bàn phím", id: "rearrange", kind: .toggle(\.rearrange)),
                 openFullAccessSettings(),
@@ -53,6 +57,9 @@ enum SettingsScreens {
                         UIContextualAction(style: .destructive, title: "Xoá") { [weak screen] _, _, done in
                             preferences.configuration.profiles.removeAll { $0.id == profile.id }
                             if preferences.configuration.activeProfile == profile.id { preferences.configuration.activeProfile = KeyboardProfile.presets[0].id }
+                            if preferences.configuration.landscapeProfile == profile.id {
+                                preferences.configuration.landscapeProfile = KeyboardConfiguration.defaultLandscapeProfile
+                            }
                             screen?.reload(); done(true)
                         },
                         UIContextualAction(style: .normal, title: "Đổi tên") { [weak screen] _, _, done in
@@ -76,6 +83,17 @@ enum SettingsScreens {
                     }),
                 ]),
             ]
+        }
+    }
+
+    /// Chọn profile màn ngang: chỉ profile dạng chữ nhật (có sẵn và tự tạo).
+    static func landscapeProfiles() -> UIViewController {
+        SettingsViewController(title: "Profile màn ngang") { screen in
+            let preferences = screen.preferences
+            return [Section(header: "Kiểu phím chữ nhật", footer: "Profile tổ ong không dùng khi xoay ngang vì quá cao.", rows: preferences.landscapeProfiles.map { profile in
+                Row(title: profile.name, detail: profile.builtIn ? profile.spec.title : nil, id: "landscape-profile-\(profile.id)",
+                    kind: .checked(profile.id == preferences.landscapeProfile.id) { _ in preferences.configuration.landscapeProfile = profile.id })
+            })]
         }
     }
 

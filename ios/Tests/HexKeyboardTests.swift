@@ -215,6 +215,50 @@ final class HexKeyboardTests: XCTestCase {
         XCTAssertEqual(view.cell(at: CGPoint(x: enter.frame.maxX - 6, y: enter.frame.midY)), index)
         XCTAssertEqual(view.cell(at: CGPoint(x: enter.frame.minX + 6, y: enter.frame.midY)), index)
     }
+    func testLandscapeUsesItsOwnSplitRectangularProfile() throws {
+        let prefs = KeyboardPreferences(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        // Dọc: tổ ong; ngang: Truyền thống (mặc định), profile tổ ong không chọn được cho màn ngang
+        XCTAssertEqual(prefs.profile.id, "builtin.default")
+        XCTAssertFalse(prefs.landscapeProfiles.contains { $0.spec.isHex })
+        prefs.landscape = true
+        XCTAssertEqual(prefs.profile.id, "builtin.qwerty")
+        // iPhone ngang 874 × 402: thanh gợi ý + lưới khoảng 55% màn
+        let height = HexKeyboardView.height(for: 874, screenHeight: 402, spec: prefs.profile.spec, landscape: true)
+        XCTAssertLessThanOrEqual(height, 402 * 0.56)
+        XCTAssertGreaterThan(height, 402 * 0.45)
+        let view = HexKeyboardView(preferences: prefs)
+        view.frame = CGRect(x: 0, y: 0, width: 874, height: height); view.layoutIfNeeded()
+        let t = try XCTUnwrap(view.keys.first { $0.2 == "t" }?.0), y = try XCTUnwrap(view.keys.first { $0.2 == "y" }?.0)
+        let q = try XCTUnwrap(view.keys.first { $0.2 == "q" }?.0), p = try XCTUnwrap(view.keys.first { $0.2 == "p" }?.0)
+        XCTAssertEqual(t.frame.width, HexKeyboardView.maxSplitKey, accuracy: 0.5)
+        XCTAssertGreaterThan(y.frame.minX - t.frame.maxX, 2 * HexKeyboardView.maxSplitKey, "chia đôi")
+        XCTAssertLessThan(q.frame.minX, 4); XCTAssertGreaterThan(p.frame.maxX, 870)
+        // Phím cách nối liền qua khoảng giữa; chạm giữa hàng chữ không ra phím
+        let space = try XCTUnwrap(view.keys.first { $0.2 == " " })
+        XCTAssertLessThan(space.0.frame.minX, t.frame.maxX); XCTAssertGreaterThan(space.0.frame.maxX, y.frame.minX)
+        XCTAssertEqual(view.cell(at: CGPoint(x: 437, y: space.0.frame.midY)), space.1)
+        XCTAssertNil(view.cell(at: CGPoint(x: 437, y: t.frame.midY)))
+        // Tắt chia đôi: trải đủ bề ngang
+        prefs.configuration.splitLandscape = false
+        view.setNeedsLayout(); view.layoutIfNeeded()
+        XCTAssertEqual(t.frame.maxX, y.frame.minX, accuracy: 0.5)
+        // Chọn profile trên bàn phím khi ngang chỉ đổi profile ngang
+        prefs.select("builtin.qwertyNum")
+        XCTAssertEqual(prefs.configuration.landscapeProfile, "builtin.qwertyNum")
+        XCTAssertEqual(prefs.configuration.activeProfile, "builtin.default")
+        prefs.landscape = false
+        XCTAssertEqual(prefs.profile.id, "builtin.default")
+    }
+    func testLandscapeProfileFallsBackWhenMissing() throws {
+        var config = KeyboardConfiguration()
+        config.landscapeProfile = "builtin.default"
+        XCTAssertFalse(config.valid())
+        config.normalize()
+        XCTAssertEqual(config.landscapeProfile, "builtin.qwerty")
+        // Cấu hình cũ không có trường màn ngang
+        let old = try JSONDecoder().decode(KeyboardConfiguration.self, from: Data(#"{"theme":1}"#.utf8))
+        XCTAssertEqual(old.landscapeProfile, "builtin.qwerty"); XCTAssertTrue(old.splitLandscape)
+    }
     func testPackRestoredOnTheKeyboardIsUsedUntilTheAppChangesPacks() throws {
         let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: temp) }
