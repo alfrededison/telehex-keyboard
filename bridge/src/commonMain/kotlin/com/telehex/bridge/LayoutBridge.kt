@@ -6,6 +6,7 @@ import com.telehex.layout.HexGeometry
 import com.telehex.layout.KeyCode
 import com.telehex.layout.KeyKinds
 import com.telehex.layout.KeyLayers
+import com.telehex.layout.Landscape
 import com.telehex.layout.LayoutModel
 import com.telehex.layout.LegacySettingsKey
 import com.telehex.layout.Profile
@@ -28,6 +29,8 @@ class IosGrid(
     val span: Double,
     val isHex: Boolean,
     val spaceCells: Int,
+    /** Ô thuộc nửa phải khi chia đôi màn ngang ([Landscape.rightHalf]), từng hàng. */
+    val rightHalf: List<List<Boolean>>,
 )
 
 /** Profile theo định dạng iOS lưu: mỗi lớp là mảng phẳng theo thứ tự đọc, mã phím kiểu iOS ([LayoutBridge.iosCode]). */
@@ -78,8 +81,19 @@ object LayoutBridge {
             span = spec.span.toDouble(),
             isHex = spec.shape == GridSpec.Shape.HEX,
             spaceCells = spec.spaceCells,
+            rightHalf = spec.lefts.indices.map { r -> spec.lefts[r].indices.map { c -> Landscape.rightHalf(spec, r, c) } },
         )
     }
+
+    /** Bước hàng màn ngang (point), xem [Landscape.rowPitch]. */
+    fun landscapeRowPitch(screenHeight: Double, chrome: Double, rows: Int): Double =
+        Landscape.rowPitch(screenHeight.toFloat(), chrome.toFloat(), rows).toDouble()
+
+    val maxSplitKey: Double get() = Landscape.MAX_SPLIT_KEY.toDouble()
+    val landscapeBar: Double get() = Landscape.BAR.toDouble()
+
+    /** Lưới [name] ([GridSpec] name) dùng được khi ngang ([Landscape.allows]). */
+    fun landscapeAllows(name: String): Boolean = GridSpec.entries.firstOrNull { it.name == name }?.let(Landscape::allows) ?: false
 
     fun presets(): List<IosProfile> = Profile.BUILT_IN.map { p ->
         IosProfile(

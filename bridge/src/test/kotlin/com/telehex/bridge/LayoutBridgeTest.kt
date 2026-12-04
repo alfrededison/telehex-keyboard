@@ -123,6 +123,17 @@ class LayoutBridgeTest {
     }
 
     @Test
+    fun landscapeMetrics() {
+        val q = LayoutBridge.grids().first { it.name == "QWERTY" }
+        // q w e r t | y u i o p; ⇧ z x c v | b n m ⌫
+        assertEquals(List(5) { false } + List(5) { true }, q.rightHalf[0])
+        assertEquals(List(5) { false } + List(4) { true }, q.rightHalf[2])
+        assertTrue(LayoutBridge.landscapeAllows("QWERTY_NUM"))
+        assertFalse(LayoutBridge.landscapeAllows("HEX7"))
+        assertEquals(42.5, LayoutBridge.landscapeRowPitch(411.0, 56.0, 4), 0.1)
+    }
+
+    @Test
     fun codePredicatesUseIosCodes() {
         assertTrue(LayoutBridge.symbolUsable("#emoji"))
         assertFalse(LayoutBridge.symbolUsable("#settings"))
