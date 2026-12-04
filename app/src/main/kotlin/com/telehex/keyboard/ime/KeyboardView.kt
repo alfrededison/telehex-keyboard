@@ -17,6 +17,8 @@ import com.telehex.layout.GridSpec
 import com.telehex.layout.KeyCode
 import com.telehex.layout.GridPoint
 import com.telehex.layout.KeyGeometry
+import com.telehex.layout.Landscape
+import com.telehex.layout.SplitSpec
 import com.telehex.layout.TouchGrid
 import com.telehex.layout.TouchHit
 import com.telehex.layout.TouchModel
@@ -73,7 +75,13 @@ open class KeyboardView @JvmOverloads constructor(
         set(value) {
             if (field != value) cancelTouches()
             field = value
-            specOf(value)?.takeIf { it != spec }?.let { s ->
+            val newSpec = specOf(value)
+            val bridged = newSpec?.let { sp -> Landscape.bridgedRows(sp, value.map { it.cells }) } ?: emptySet()
+            if (bridged != bridgedRows) {
+                bridgedRows = bridged
+                if (newSpec == spec && width > 0 && landscape?.split == true) geometry = makeGeometry(width.toFloat())
+            }
+            newSpec?.takeIf { it != spec }?.let { s ->
                 spec = s
                 if (width > 0) geometry = makeGeometry(width.toFloat())
                 requestLayout() // đổi kiểu lưới thì đổi chiều cao
@@ -83,6 +91,24 @@ open class KeyboardView @JvmOverloads constructor(
 
     /** Kiểu lưới của các phím đang vẽ. */
     private var spec: GridSpec = GridSpec.HEX7
+
+    /** Hàng có phím nối liền qua khoảng giữa khi chia đôi ([Landscape.bridgedRows]). */
+    private var bridgedRows: Set<Int> = emptySet()
+
+    /**
+     * Bàn phím màn ngang: [screenHeightPx] chiều cao màn, [chromePx] phần trên lưới (thanh gợi ý), [split] chia đôi.
+     * null = màn dọc.
+     */
+    data class LandscapeLayout(val screenHeightPx: Float, val chromePx: Float, val split: Boolean)
+
+    /** Màn ngang: lưới chữ nhật thấp theo chiều cao màn ([Landscape.rowPitch]), chia đôi nếu bật; bỏ chế độ một tay. */
+    var landscape: LandscapeLayout? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            if (width > 0) { geometry = makeGeometry(width.toFloat()); rebuild(); invalidate() }
+            requestLayout()
+        }
 
     private fun specOf(keys: List<Key>): GridSpec? {
         val sizes = IntArray(keys.maxOfOrNull { k -> k.cells.maxOf { it.first } }?.plus(1) ?: return null)
@@ -110,8 +136,13 @@ open class KeyboardView @JvmOverloads constructor(
     var oneHanded: Int = 0
         set(value) { field = value; if (width > 0) { geometry = makeGeometry(width.toFloat()); rebuild(); invalidate() } }
 
-    private fun makeGeometry(w: Float, spec: GridSpec = this.spec) =
-        KeyGeometry.of(spec, w, padFor(spec), topPx, gapPx, dp(MAX_ROW_DP), if (oneHanded == 0) 1f else 0.8f, oneHanded == 2)
+    private fun makeGeometry(w: Float, spec: GridSpec = this.spec): KeyGeometry {
+        val land = landscape?.takeIf { Landscape.allows(spec) }
+            ?: return KeyGeometry.of(spec, w, padFor(spec), topPx, gapPx, dp(MAX_ROW_DP), if (oneHanded == 0) 1f else 0.8f, oneHanded == 2)
+        val pitch = Landscape.rowPitch(land.screenHeightPx, land.chromePx + topPx + bottomPx, spec.rows, dp(1f))
+        val split = if (land.split) SplitSpec(dp(Landscape.MAX_SPLIT_KEY), bridgedRows) else null
+        return KeyGeometry.of(spec, w, padFor(spec), topPx, gapPx, pitch, split = split)
+    }
 
     /**
      * Lề hai bên lưới. Phím chữ nhật đã có khe riêng nên lề chỉ 2dp như Gboard (8dp làm phím hẹp và thấp hơn ~3%);

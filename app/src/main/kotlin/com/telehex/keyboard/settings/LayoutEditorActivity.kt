@@ -315,9 +315,9 @@ class LayoutEditorActivity : Activity() {
     private fun load(p: Profile) = editor.load(p.letters, p.swipe, p.symbols)
 
     /** Ghi profile và dùng [newActive] cho bàn phím ngay. [keepEdits]: giữ lưới đang sửa (đổi tên), không thì nạp [newActive]. */
-    private fun commit(newUser: List<Profile>, newActive: Profile, keepEdits: Boolean = false) {
+    private fun commit(newUser: List<Profile>, newActive: Profile, keepEdits: Boolean = false, renamedFrom: String? = null) {
         writing = true
-        try { prefs.saveProfiles(newUser, newActive) } finally { writing = false }
+        try { prefs.saveProfiles(newUser, newActive, renamedFrom = renamedFrom) } finally { writing = false }
         user = newUser
         active = newActive
         if (keepEdits) onEditorChanged() else load(newActive)
@@ -402,7 +402,7 @@ class LayoutEditorActivity : Activity() {
         val old = active.name
         askName("Đổi tên", old, except = old) { n ->
             val r = active.named(n)
-            commit(user.map { if (it.name == old) r else it }, r, keepEdits = true)
+            commit(user.map { if (it.name == old) r else it }, r, keepEdits = true, renamedFrom = old)
         }
     }
 

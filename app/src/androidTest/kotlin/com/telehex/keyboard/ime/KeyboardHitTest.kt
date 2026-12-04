@@ -43,6 +43,32 @@ class KeyboardHitTest : InstrumentationTestCase() {
         }
     }
 
+    fun testSplitLandscapeKeysAndGap() = onMain {
+        val ctx = instrumentation.targetContext
+        for (profile in listOf(Profile.QWERTY, Profile.QWERTY_NUM)) {
+            val view = KeyboardView(ctx)
+            val screenH = view.dp(411f)
+            view.landscape = KeyboardView.LandscapeLayout(screenH, view.dp(44f), split = true)
+            view.keys = KeyPage.build(profile.letters, Mode.ABC, 1, TelexConfig(), profile.swipe, profile.symbols, "↵")
+            val w = view.dp(914f).toInt()
+            val h = view.expectedHeight(w)
+            view.layout(0, 0, w, h)
+            // Thanh gợi ý + lưới không quá ~55% chiều cao màn
+            assertTrue("${profile.name}: $h", h + view.dp(44f) <= screenH * 0.56f)
+            for (key in view.keys) {
+                val c = view.centerOf(key)!!
+                assertEquals("${profile.name} ${key.code}", key.code, view.keyAt(c.x, c.y)?.code)
+            }
+            val t = view.centerOf(view.keys.first { it.code == "t" })!!
+            val y = view.centerOf(view.keys.first { it.code == "y" })!!
+            assertTrue("chia đôi", y.x - t.x > view.dp(300f))
+            // Giữa khoảng trống: hàng chữ bỏ qua, hàng phím cách vẫn là phím cách
+            assertNull(view.keyAt(w / 2f, t.y))
+            val space = view.keys.first { it.cells.size > 1 }
+            assertEquals(space.code, view.keyAt(w / 2f, view.centerOf(space)!!.y)?.code)
+        }
+    }
+
     fun testNearbyLetterSwapsCannotActivateFunctionsAtTheirEdges() = onMain {
         for ((a, b) in listOf("q" to "w", "o" to "p")) {
             val profile = Profile.DEFAULT.swapLetters(Profile.DEFAULT.letters.find(a)!!, Profile.DEFAULT.letters.find(b)!!)

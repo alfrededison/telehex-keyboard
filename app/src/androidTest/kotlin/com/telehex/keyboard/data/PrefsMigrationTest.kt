@@ -250,4 +250,33 @@ class PrefsMigrationTest : InstrumentationTestCase() {
         assertEquals(KeyLayers.QWERTY_SWIPE, p.swipeGrid)
         assertEquals(SymbolPages.QWERTY, p.symbolPages)
     }
+
+    /** Đổi chỗ phím khi ngang, hay đổi tên profile ngang: độ lệch ngang đã học vẫn giữ, kể cả lúc IME nghe từng khoá. */
+    fun testLandscapeEditsKeepLandscapeOffsets() {
+        val p = prefs()
+        val mine = Profile.QWERTY.named("Của tôi")
+        p.saveProfiles(listOf(mine), Profile.DEFAULT)
+        p.landscapeProfileName = mine.name
+        p.landscapeTouchOffsets = mapOf("a" to floatArrayOf(1f, 2f))
+        var lostDuringWrite = false
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            if (!p.landscapeOffsetsMatch()) lostDuringWrite = true
+        }
+        p.registerListener(listener)
+        try {
+            val edited = mine.swapLetters(mine.letters.find("q")!!, mine.letters.find("w")!!)
+            val (user, saved) = Profile.saveEdit(edited, mine, p.userProfiles)
+            p.saveLandscapeEdit(user, saved)
+            assertFalse(lostDuringWrite)
+            assertEquals("Của tôi", p.landscapeProfile.name)
+            assertEquals(1f, p.landscapeTouchOffsets["a"]!![0])
+            // Đổi tên (profile dọc đang dùng cũng là nó): profile ngang theo tên mới
+            p.saveProfiles(p.userProfiles, p.userProfiles.single())
+            val renamed = p.landscapeProfile.named("Ngang")
+            p.saveProfiles(listOf(renamed), renamed, renamedFrom = "Của tôi")
+            assertFalse(lostDuringWrite)
+            assertEquals("Ngang", p.landscapeProfileName)
+            assertEquals(1f, p.landscapeTouchOffsets["a"]!![0])
+        } finally { p.unregisterListener(listener) }
+    }
 }

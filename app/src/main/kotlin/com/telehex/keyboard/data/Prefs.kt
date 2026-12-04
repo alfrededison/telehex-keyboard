@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.telehex.layout.CellGrid
 import com.telehex.layout.GridSpec
 import com.telehex.layout.KeyLayers
+import com.telehex.layout.Landscape
 import com.telehex.layout.LayoutModel
 import com.telehex.layout.LegacySettingsKey
 import com.telehex.layout.Profile
@@ -83,7 +84,7 @@ class Prefs(context: Context, fileName: String = "telehex") {
     /** Toàn bộ tuỳ chọn dạng JSON để sao lưu (không gồm dữ liệu học, lưu riêng). */
     fun exportJson(): String {
         ensureProfiles() // bản sao lưu luôn có profile, kể cả khi chưa mở màn chỉnh sửa phím lần nào
-        return JSONObject(sp.all.filterKeys { it != KEY_TOUCH_OFFSETS && it != KEY_OFFSETS_LAYOUT && it != KEY_WELCOME_DONE }.mapValues { (_, v) ->
+        return JSONObject(sp.all.filterKeys { it !in NOT_BACKED_UP }.mapValues { (_, v) ->
             if (v is Set<*>) org.json.JSONArray(v.toList()) else v
         }).toString()
     }
@@ -168,19 +169,59 @@ class Prefs(context: Context, fileName: String = "telehex") {
      * nên lưu kèm bố cục lúc học; bố cục đổi (sắp xếp lại, khôi phục, đổi mặc định khi nâng cấp) thì bỏ.
      */
     var touchOffsets: Map<String, FloatArray>
-        get() = sp.getString(KEY_TOUCH_OFFSETS, null)?.takeIf { offsetsMatchLayout() }?.let { json ->
-            runCatching {
-                val o = JSONObject(json)
-                o.keys().asSequence().associateWith { k ->
-                    val a = o.getJSONArray(k); floatArrayOf(a.getDouble(0).toFloat(), a.getDouble(1).toFloat())
-                }
-            }.getOrNull()
-        } ?: emptyMap()
+        get() = sp.getString(KEY_TOUCH_OFFSETS, null)?.takeIf { offsetsMatchLayout() }?.let(::offsetsFromJson) ?: emptyMap()
         set(v) {
-            val o = JSONObject()
-            for ((k, a) in v) o.put(k, org.json.JSONArray().put(a[0].toDouble()).put(a[1].toDouble()))
-            sp.edit().putString(KEY_TOUCH_OFFSETS, o.toString()).putString(KEY_OFFSETS_LAYOUT, layout.toJson()).apply()
+            sp.edit().putString(KEY_TOUCH_OFFSETS, offsetsToJson(v)).putString(KEY_OFFSETS_LAYOUT, layout.toJson()).apply()
         }
+
+    /** Tên profile dùng khi màn ngang; null = chưa chọn ("Truyền thống"). */
+    var landscapeProfileName: String?
+        get() = sp.getString(KEY_LANDSCAPE_PROFILE, null)
+        set(v) = sp.edit().putString(KEY_LANDSCAPE_PROFILE, v).apply()
+
+    /** Profile dùng khi màn ngang: chỉ dạng chữ nhật, không còn thì "Truyền thống" ([Landscape.resolve]). */
+    val landscapeProfile: Profile
+        get() = Landscape.resolve(landscapeProfileName, userProfiles)
+
+    /** Chia đôi bàn phím khi màn ngang (hai nửa sát hai mép). */
+    var splitLandscape: Boolean
+        get() = sp.getBoolean(KEY_SPLIT_LANDSCAPE, true)
+        set(v) = sp.edit().putBoolean(KEY_SPLIT_LANDSCAPE, v).apply()
+
+    /**
+     * Ghi profile [landscape] vừa sửa trên bàn phím màn ngang ([Profile.saveEdit] cho ra [user]) và dùng nó khi ngang.
+     * Profile dọc cùng tên cũng nhận bản sửa. Đổi chỗ phím không làm sai độ lệch đã học (theo chữ): đóng dấu lại.
+     */
+    fun saveLandscapeEdit(user: List<Profile>, landscape: Profile) {
+        val portrait = activeProfile.let { a -> user.firstOrNull { it.name == a.name } ?: a }
+        // Một lần ghi: IME nghe thay đổi từng khoá, đọc giữa hai lần ghi sẽ thấy profile mới với dấu độ lệch cũ và bỏ độ lệch
+        val e = profilesEdit(user, portrait, keepTouchOffsets = true)
+        if (landscapeOffsetsMatch()) e.putString(KEY_OFFSETS_LAND_LAYOUT, landscape.letters.toJson())
+        e.putString(KEY_LANDSCAPE_PROFILE, landscape.name).apply()
+    }
+
+    /** Độ lệch chạm đã học khi màn ngang (dp), riêng với màn dọc vì phím khác cỡ; bỏ khi profile ngang đổi. */
+    var landscapeTouchOffsets: Map<String, FloatArray>
+        get() = sp.getString(KEY_TOUCH_OFFSETS_LAND, null)?.takeIf { landscapeOffsetsMatch() }?.let(::offsetsFromJson) ?: emptyMap()
+        set(v) {
+            sp.edit().putString(KEY_TOUCH_OFFSETS_LAND, offsetsToJson(v))
+                .putString(KEY_OFFSETS_LAND_LAYOUT, landscapeProfile.letters.toJson()).apply()
+        }
+
+    fun landscapeOffsetsMatch(): Boolean = sp.getString(KEY_OFFSETS_LAND_LAYOUT, null) == landscapeProfile.letters.toJson()
+
+    private fun offsetsFromJson(json: String): Map<String, FloatArray>? = runCatching {
+        val o = JSONObject(json)
+        o.keys().asSequence().associateWith { k ->
+            val a = o.getJSONArray(k); floatArrayOf(a.getDouble(0).toFloat(), a.getDouble(1).toFloat())
+        }
+    }.getOrNull()
+
+    private fun offsetsToJson(v: Map<String, FloatArray>): String {
+        val o = JSONObject()
+        for ((k, a) in v) o.put(k, JSONArray().put(a[0].toDouble()).put(a[1].toDouble()))
+        return o.toString()
+    }
 
     /** Độ lệch đã lưu được đóng dấu đúng bố cục đang dùng (xem [saveProfiles] với keepTouchOffsets). */
     fun offsetsStampedOnLayout(): Boolean = sp.getString(KEY_OFFSETS_LAYOUT, null) == layout.toJson()
@@ -350,6 +391,9 @@ class Prefs(context: Context, fileName: String = "telehex") {
     /** Ba lớp bàn phím đang dùng, chưa gắn tên. */
     private fun liveLayers() = Profile("", layout, swipeGrid, symbolPages)
 
+    /** Ba lớp bàn phím dùng khi màn dọc (luôn khớp [activeProfile], chưa gắn tên). */
+    val portraitLayers: Profile get() = liveLayers()
+
     /**
      * Ba lớp bàn phím luôn khớp một profile. Profile có sẵn đang dùng mà ba lớp khác nó (bản mới đổi profile đó, như
      * "Mặc định" ở 0.7.1) thì bàn phím theo bản mới. Chưa có profile đang dùng hay profile đó không còn (profile có
@@ -411,16 +455,22 @@ class Prefs(context: Context, fileName: String = "telehex") {
      * bàn phím. Lớp không đổi thì SharedPreferences không báo thay đổi, nên độ lệch chạm đã học được giữ.
      * [keepTouchOffsets]: lớp chữ chỉ đổi chỗ phím, độ lệch (theo chữ) vẫn dùng được: đóng dấu bố cục mới cho nó.
      */
-    fun saveProfiles(user: List<Profile>, active: Profile, keepTouchOffsets: Boolean = false) {
+    fun saveProfiles(user: List<Profile>, active: Profile, keepTouchOffsets: Boolean = false, renamedFrom: String? = null) {
+        val e = profilesEdit(user, active, keepTouchOffsets)
+        // Đổi tên profile đang dùng cho màn ngang: profile ngang theo tên mới, cùng lần ghi để độ lệch ngang vẫn khớp
+        if (renamedFrom != null && landscapeProfileName == renamedFrom) e.putString(KEY_LANDSCAPE_PROFILE, active.name)
+        e.apply()
+    }
+
+    private fun profilesEdit(user: List<Profile>, active: Profile, keepTouchOffsets: Boolean): SharedPreferences.Editor {
         val e = sp.edit()
         if (keepTouchOffsets && offsetsMatchLayout()) e.putString(KEY_OFFSETS_LAYOUT, active.letters.toJson())
-        e
+        return e
             .putString(KEY_PROFILES, profilesToJson(user))
             .putString(KEY_ACTIVE_PROFILE, active.name)
             .putString(KEY_LAYOUT, active.letters.toJson())
             .putString(KEY_SWIPE_GRID, gridsToJson(listOf(active.swipe)))
             .putString(KEY_SYMBOL_PAGES, gridsToJson(active.symbols))
-            .apply()
     }
 
     private fun readProfiles(): List<Profile> = sp.getString(KEY_PROFILES, null)?.let { json ->
@@ -488,6 +538,10 @@ class Prefs(context: Context, fileName: String = "telehex") {
         const val KEY_LEARN_OFFSETS = "learn_touch_offsets"
         const val KEY_TOUCH_OFFSETS = "touch_offsets"
         const val KEY_OFFSETS_LAYOUT = "touch_offsets_layout"
+        const val KEY_TOUCH_OFFSETS_LAND = "touch_offsets_landscape"
+        const val KEY_OFFSETS_LAND_LAYOUT = "touch_offsets_landscape_layout"
+        const val KEY_LANDSCAPE_PROFILE = "landscape_profile"
+        const val KEY_SPLIT_LANDSCAPE = "split_landscape"
         const val KEY_SWIPE_DP = "swipe_threshold_dp"
         const val KEY_HOLD_MS = "hold_ms"
         const val KEY_LONG_PRESS_MS = "long_press_ms"
@@ -495,6 +549,11 @@ class Prefs(context: Context, fileName: String = "telehex") {
         const val KEY_DRAG_REARRANGE = "drag_rearrange"
         const val KEY_DOUBLE_TAP_MS = "double_tap_ms"
         const val KEY_WELCOME_DONE = "welcome_done"
+
+        /** Dữ liệu học theo máy và trạng thái màn chào: không sao lưu. */
+        private val NOT_BACKED_UP = setOf(
+            KEY_TOUCH_OFFSETS, KEY_OFFSETS_LAYOUT, KEY_TOUCH_OFFSETS_LAND, KEY_OFFSETS_LAND_LAYOUT, KEY_WELCOME_DONE,
+        )
 
         val DEFAULT_FALLBACK_PKGS: Set<String> = setOf("com.zing.zalo", "com.facebook.orca")
 
@@ -514,6 +573,7 @@ class Prefs(context: Context, fileName: String = "telehex") {
             KEY_SWIPE_GRID to String::class, KEY_SYMBOL_PAGES to String::class,
             KEY_PROFILES to String::class, KEY_ACTIVE_PROFILE to String::class,
             KEY_DRAG_REARRANGE to Boolean::class,
+            KEY_LANDSCAPE_PROFILE to String::class, KEY_SPLIT_LANDSCAPE to Boolean::class,
         )
     }
 }

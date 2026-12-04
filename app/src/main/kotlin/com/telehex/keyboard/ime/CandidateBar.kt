@@ -17,6 +17,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.telehex.keyboard.R
+import com.telehex.layout.Landscape
 import com.telehex.telex.TelexEngine
 
 /**
@@ -85,6 +86,14 @@ class CandidateBar(context: Context) : LinearLayout(context) {
         }
     }
 
+    /** Thanh thấp hơn khi màn ngang ([Landscape.BAR]); nút và chip 38–44dp vẫn vừa. */
+    var compact: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            layoutParams = layoutParams?.apply { height = dp(if (value) Landscape.BAR.toInt() else HEIGHT_DP) }
+        }
+
     init {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -93,7 +102,7 @@ class CandidateBar(context: Context) : LinearLayout(context) {
         addView(scroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         addView(more, LinearLayout.LayoutParams(dp(44), dp(44)))
         addView(backspace, LinearLayout.LayoutParams(dp(52), dp(38)).apply { marginEnd = dp(6) })
-        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52))
+        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(HEIGHT_DP))
         backspace.setOnClickListener { onBackspace?.invoke() } // trình đọc màn hình (performClick)
         backspace.setOnTouchListener { _, e ->
             when (e.actionMasked) {
@@ -255,8 +264,10 @@ class CandidateBar(context: Context) : LinearLayout(context) {
         scrollToStart()
     }
 
-    private companion object {
-        const val REPEAT_DELAY_MS = 400L
-        const val REPEAT_MS = 50L
+    companion object {
+        /** Chiều cao thanh khi màn dọc (dp). */
+        const val HEIGHT_DP = 52
+        private const val REPEAT_DELAY_MS = 400L
+        private const val REPEAT_MS = 50L
     }
 }

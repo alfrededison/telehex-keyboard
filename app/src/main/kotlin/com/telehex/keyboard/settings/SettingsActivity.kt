@@ -37,6 +37,7 @@ import com.telehex.keyboard.data.Prefs
 import com.telehex.keyboard.data.PredictionStore
 import com.telehex.keyboard.ime.Accent
 import com.telehex.keyboard.ime.Theme
+import com.telehex.layout.Landscape
 import com.telehex.layout.Profile
 
 /** Màn hình Cài đặt (View thuần, không thêm dependency). */
@@ -45,6 +46,7 @@ class SettingsActivity : Activity() {
     private lateinit var accentLabel: TextView
     private lateinit var swatchRow: LinearLayout
     private lateinit var profileGrid: ProfileGrid
+    private lateinit var landscapeGrid: ProfileGrid
 
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = Prefs(this)
@@ -93,6 +95,11 @@ class SettingsActivity : Activity() {
             check(buttons[prefs.oneHanded.coerceIn(0, 2)].id)
             setOnCheckedChangeListener { _, id -> prefs.oneHanded = buttons.indexOfFirst { it.id == id } }
         })
+        // Màn ngang: profile riêng (chỉ dạng chữ nhật, tổ ong ngang quá cao), mặc định chia đôi sát hai mép
+        sec.add(label("Màn ngang: chạm một thẻ để dùng khi xoay ngang (chỉ kiểu phím chữ nhật)"))
+        landscapeGrid = ProfileGrid(this)
+        sec.add(landscapeGrid)
+        sec.add(switch("Chia đôi bàn phím khi màn ngang: hai nửa sát hai mép cho hai ngón cái", prefs.splitLandscape) { prefs.splitLandscape = it })
         sec.add(switch("Rung khi chạm", prefs.haptic) { prefs.haptic = it })
         sec.add(switch("Âm thanh khi chạm", prefs.sound) { prefs.sound = it })
         sec.add(label("Tiếng phím dùng âm lượng Hệ thống. Nếu không nghe tiếng, hãy tăng âm lượng này trong Cài đặt của máy.").apply {
@@ -251,7 +258,7 @@ class SettingsActivity : Activity() {
         sec = section("touch_accuracy", "Chống bấm nhầm", "Độ chính xác khi chạm phím", R.drawable.ic_settings_touch)
         sec.add(switch("Học độ lệch chạm theo từng phím", prefs.learnTouchOffsets) { prefs.learnTouchOffsets = it })
         sec.add(switch("Vùng chạm động: nới vùng phím hợp lệ tiếp theo (một dạng tự sửa ngầm)", prefs.dynamicHitZones) { prefs.dynamicHitZones = it })
-        sec.addButton("Xoá dữ liệu độ lệch đã học") { prefs.touchOffsets = emptyMap() }
+        sec.addButton("Xoá dữ liệu độ lệch đã học") { prefs.touchOffsets = emptyMap(); prefs.landscapeTouchOffsets = emptyMap() }
 
         sec = section("gestures", "Cử chỉ", "Vuốt, giữ và chạm đúp", R.drawable.ic_settings_gestures)
         listOf(
@@ -582,6 +589,11 @@ class SettingsActivity : Activity() {
         profileGrid.show(Profile.BUILT_IN + prefs.userProfiles, prefs.activeProfile.name,
             Theme.resolve(this, prefs.themeMode, prefs.accent)) { p ->
             prefs.saveProfiles(prefs.userProfiles, p)
+            showActiveProfile()
+        }
+        landscapeGrid.show(Landscape.options(prefs.userProfiles), prefs.landscapeProfile.name,
+            Theme.resolve(this, prefs.themeMode, prefs.accent)) { p ->
+            prefs.landscapeProfileName = p.name
             showActiveProfile()
         }
     }

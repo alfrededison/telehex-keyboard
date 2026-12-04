@@ -19,6 +19,7 @@ import com.telehex.keyboard.data.ClipboardStore
 import com.telehex.keyboard.data.PredictionStore
 import com.telehex.keyboard.data.Prefs
 import com.telehex.layout.KeyCode
+import com.telehex.layout.Landscape
 import com.telehex.layout.Profile
 import com.telehex.keyboard.settings.SettingsActivity
 import com.telehex.typing.CapsState
@@ -66,14 +67,79 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
     private val savePersonal = Runnable { if (personalDirty && predictions.saveAsync()) personalDirty = false }
     private var touchOffsets: MutableMap<String, FloatArray> = HashMap()
     private var offsetsDirty = false
+    /** Độ lệch trong bộ nhớ học khi màn ngang (lưu vào bộ riêng). */
+    private var offsetsLandscape = false
     private val saveOffsets = Runnable {
-        if (offsetsDirty) { offsetsDirty = false; prefs.touchOffsets = touchOffsets.mapValues { floatArrayOf(it.value[0] / density(), it.value[1] / density()) } }
+        if (!offsetsDirty) return@Runnable
+        offsetsDirty = false
+        val dp = touchOffsets.mapValues { floatArrayOf(it.value[0] / density(), it.value[1] / density()) }
+        if (offsetsLandscape) prefs.landscapeTouchOffsets = dp else prefs.touchOffsets = dp
     }
 
     private fun density(): Float = resources.displayMetrics.density
 
+    private fun loadOffsets() {
+        offsetsLandscape = landscape
+        offsetsDirty = false
+        val dp = if (landscape) prefs.landscapeTouchOffsets else prefs.touchOffsets
+        touchOffsets = dp.mapValues { floatArrayOf(it.value[0] * density(), it.value[1] * density()) }.toMutableMap()
+        if (::keyboardView.isInitialized) keyboardView.touchOffsets = if (prefs.learnTouchOffsets) touchOffsets else null
+    }
+
+    /** Bỏ độ lệch trong bộ nhớ mà không ghi (bản lưu đã bị xoá hay không còn khớp bố cục). */
+    private fun dropOffsets() {
+        touchOffsets.clear(); offsetsDirty = false
+        if (::keyboardView.isInitialized) keyboardView.removeCallbacks(saveOffsets)
+    }
+
     private fun rebuildCorrector() {
-        corrector = Corrector(engine.config, prefs.layout.letterNeighbors())
+        corrector = Corrector(engine.config, shownProfile().letters.letterNeighbors())
+    }
+
+    /** Màn ngang: profile ngang, lưới thấp, chia đôi ([Landscape]). Cập nhật ở [updateOrientation]. */
+    private var landscape = false
+    private var shownCache: Profile? = null
+
+    /** Ba lớp bàn phím đang hiện: profile ngang khi màn ngang, không thì profile đang dùng. */
+    private fun shownProfile(): Profile =
+        shownCache ?: (if (landscape) prefs.landscapeProfile else prefs.portraitLayers).also { shownCache = it }
+
+    private fun screenIsLandscape(): Boolean =
+        resources.displayMetrics.let { Landscape.isLandscape(it.widthPixels.toFloat(), it.heightPixels.toFloat()) }
+
+    /** Đổi hướng màn: đổi profile, độ lệch chạm và kích thước lưới theo hướng mới. */
+    private fun updateOrientation() {
+        val now = screenIsLandscape()
+        if (now != landscape) {
+            if (::keyboardView.isInitialized) keyboardView.removeCallbacks(saveOffsets)
+            saveOffsets.run() // độ lệch chưa ghi thuộc hướng cũ
+            landscape = now
+            shownCache = null
+            loadOffsets()
+            rebuildCorrector()
+        }
+        if (!::keyboardView.isInitialized) return
+        applyLandscape()
+        refreshKeys()
+    }
+
+    private fun applyLandscape() {
+        candidateBar.compact = landscape
+        keyboardView.landscape = if (!landscape) null else KeyboardView.LandscapeLayout(
+            resources.displayMetrics.heightPixels.toFloat(), dpF(Landscape.BAR.toInt()), prefs.splitLandscape,
+        )
+        (toast.layoutParams as? android.widget.FrameLayout.LayoutParams)?.let {
+            it.topMargin = dp((if (landscape) Landscape.BAR.toInt() else CandidateBar.HEIGHT_DP) + 8)
+            toast.layoutParams = it
+        }
+    }
+
+    /** Màn ngang vẫn thấy ứng dụng: không dùng ô nhập toàn màn hình của hệ thống. */
+    override fun onEvaluateFullscreenMode(): Boolean = false
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        updateOrientation()
     }
 
     private var sink: TextSink = ComposingSink()
@@ -123,11 +189,12 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         prefs.registerListener(this)
         engine = TelexEngine(prefs.telexConfig())
         spaceGestures = SpaceGestures(spaceHost)
+        landscape = screenIsLandscape()
         rebuildCorrector()
         predictions = loadPredictions()
         clipboardStore = ClipboardStore(this)
         clipboard().addPrimaryClipChangedListener(clipListener)
-        touchOffsets = prefs.touchOffsets.mapValues { floatArrayOf(it.value[0] * density(), it.value[1] * density()) }.toMutableMap()
+        loadOffsets()
     }
 
     override fun onDestroy() {
@@ -213,6 +280,15 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
      */
     private fun openProfiles() {
         val theme = Theme.resolve(this, prefs.themeMode, prefs.accent)
+        if (landscape) {
+            // Màn ngang chỉ chọn trong profile dạng chữ nhật; profile dọc giữ nguyên
+            showPanel(ProfilePanel(this, theme, Landscape.options(prefs.userProfiles), prefs.landscapeProfile.name, onClose = ::openAbc) { p ->
+                prefs.landscapeProfileName = p.name
+                openAbc()
+                flash("Profile màn ngang: ${p.name}")
+            })
+            return
+        }
         val active = prefs.activeProfile.name
         showPanel(ProfilePanel(this, theme, Profile.BUILT_IN + prefs.userProfiles, active, onClose = ::openAbc) { p ->
             if (p.name != prefs.activeProfile.name) prefs.saveProfiles(prefs.userProfiles, p)
@@ -308,11 +384,20 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         s, capsLockActive(), capsSentenceStart() || oneShotUpper(), predictions.predictor.personal.usuallyCapitalized(s))
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-        if (key == Prefs.KEY_RECENT_EMOJI || key == Prefs.KEY_PROFILES ||
-            key == Prefs.KEY_ACTIVE_PROFILE || key == Prefs.KEY_OFFSETS_LAYOUT) return
-        if (key == Prefs.KEY_TOUCH_OFFSETS) {
+        if (key == Prefs.KEY_RECENT_EMOJI || key == Prefs.KEY_OFFSETS_LAYOUT || key == Prefs.KEY_OFFSETS_LAND_LAYOUT) return
+        shownCache = null
+        if (key == Prefs.KEY_PROFILES || key == Prefs.KEY_ACTIVE_PROFILE) {
+            // Màn dọc: ba lớp đổi theo KEY_LAYOUT… Màn ngang: profile ngang có thể vừa được sửa, đổi tên hay xoá
+            if (!landscape) return
+            if (!prefs.landscapeOffsetsMatch()) dropOffsets()
+            rebuildCorrector()
+            refreshKeys()
+            return
+        }
+        if (key == Prefs.KEY_TOUCH_OFFSETS || key == Prefs.KEY_TOUCH_OFFSETS_LAND) {
             // Người dùng xoá dữ liệu độ lệch trong Cài đặt: bỏ bản trong bộ nhớ, đừng ghi đè lại
-            if (prefs.touchOffsets.isEmpty()) { touchOffsets.clear(); offsetsDirty = false; if (::keyboardView.isInitialized) keyboardView.removeCallbacks(saveOffsets) }
+            val cleared = if (key == Prefs.KEY_TOUCH_OFFSETS_LAND) prefs.landscapeTouchOffsets.isEmpty() else prefs.touchOffsets.isEmpty()
+            if (cleared && (key == Prefs.KEY_TOUCH_OFFSETS_LAND) == offsetsLandscape) dropOffsets()
             return
         }
         if (key == Prefs.KEY_MODELS_VERSION) {
@@ -324,12 +409,12 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
             clipboardStore = ClipboardStore(this)
             return
         }
-        if (key == Prefs.KEY_LAYOUT && !prefs.offsetsStampedOnLayout()) {
+        if (key == Prefs.KEY_LAYOUT && !landscape && !prefs.offsetsStampedOnLayout()) {
             // Độ lệch học cho ô cũ của chữ; bản lưu cũng tự bị bỏ vì khác bố cục (Prefs.touchOffsets).
             // Đổi chỗ phím ngay trên bàn phím đóng dấu lại bố cục mới nên độ lệch được giữ.
-            touchOffsets.clear(); offsetsDirty = false
-            if (::keyboardView.isInitialized) keyboardView.removeCallbacks(saveOffsets)
+            dropOffsets()
         }
+        if (key == Prefs.KEY_LANDSCAPE_PROFILE && landscape && !prefs.landscapeOffsetsMatch()) dropOffsets()
         engine.config = prefs.telexConfig()
         rebuildCorrector()
         if (key == Prefs.KEY_LEARN_OFFSETS && !prefs.learnTouchOffsets) touchOffsets.clear()
@@ -371,7 +456,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
             ).apply { topMargin = dp(60) })
         }
         applyTheme()
-        refreshKeys()
+        updateOrientation()
         return frame
     }
 
@@ -391,6 +476,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
             !emojiSearch && !hasSelection() && !cursorMode }
         keyboardView.setThresholds(dpF(prefs.swipeThresholdDp), prefs.longPressMs.toLong())
         keyboardView.oneHanded = prefs.oneHanded
+        if (::toast.isInitialized) applyLandscape()
         keyboardView.canLift = if (prefs.dragToRearrange) ::canLift else null
         keyboardView.canDrop = ::canDrop
         keyboardView.dragHoldMs = DRAG_HOLD_MS
@@ -414,7 +500,8 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         if (!::keyboardView.isInitialized) return
         clearGlide()
         if (mode != Mode.ABC && ::candidateBar.isInitialized) candidateBar.onMore = null
-        keyboardView.keys = KeyPage.build(prefs.layout, mode, symbolPage, engine.config, prefs.swipeGrid, prefs.symbolPages, enterLabel)
+        val p = shownProfile()
+        keyboardView.keys = KeyPage.build(p.letters, mode, symbolPage, engine.config, p.swipe, p.symbols, enterLabel)
         updateShift()
     }
 
@@ -468,7 +555,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
     /** Chiều cao lưới phím, tính được cả khi lưới chưa từng được đo (mở thẳng dialpad). */
     private fun panelHeight(): Int {
         val w = root.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-        return keyboardView.expectedHeight(w, prefs.layout.spec)
+        return keyboardView.expectedHeight(w, shownProfile().spec)
     }
 
     private fun openAbc() {
@@ -567,6 +654,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         clipboardStore.expire()
         seedContext()
         applyTheme()
+        updateOrientation()
         if (mode == Mode.DIAL) openDial() else { mode = Mode.ABC; showPanel(null) }
         updateBar()
     }
@@ -1370,7 +1458,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
      * Độ lệch chạm học theo chữ, đo từ tâm phím, nên vẫn đúng ở chỗ mới: giữ lại.
      */
     override fun onKeySwap(from: Key, to: Key) {
-        val active = prefs.activeProfile
+        val active = if (landscape) prefs.landscapeProfile else prefs.activeProfile
         val a = from.cells.first(); val b = to.cells.first()
         val edited = when (mode) {
             Mode.ABC -> active.swapLetters(a, b)
@@ -1380,7 +1468,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         val (user, saved) = Profile.saveEdit(edited, active, prefs.userProfiles)
         // Ghi độ lệch chưa lưu theo bố cục cũ trước, để saveProfiles đóng dấu lại đúng bản đang dùng
         keyboardView.removeCallbacks(saveOffsets); saveOffsets.run()
-        prefs.saveProfiles(user, saved, keepTouchOffsets = true)
+        if (landscape) prefs.saveLandscapeEdit(user, saved) else prefs.saveProfiles(user, saved, keepTouchOffsets = true)
         val what = "Đã đổi ${from.label.ifEmpty { "ô trống" }} ↔ ${to.label.ifEmpty { "ô trống" }}"
         flash(if (saved.name == active.name) what else "$what · lưu vào \"${saved.name}\"")
     }
