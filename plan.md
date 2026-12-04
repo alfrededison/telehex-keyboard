@@ -57,6 +57,18 @@ từng ô nên một hàng không cần lệch đều. Ba lớp của một prof
 - Hit-test lấy ô gần nhất theo khoảng cách Chebyshev chia nửa ô (ô chứa điểm luôn thắng; chạm khoảng trống cạnh
   ⇧ / ⌫ ra phím gần nhất), cùng học độ lệch chạm và vùng chạm động.
 
+Màn ngang (`Landscape`, vùng bàn phím rộng hơn chiều cao màn) dùng profile riêng, chỉ dạng chữ nhật (Truyền thống,
+Có hàng số và profile tự tạo cùng dạng; mặc định Truyền thống); màn dọc giữ profile đang chọn:
+
+- Thanh gợi ý 44dp; bước hàng `clamp((0.55 · Hmàn − 44 − 12) / số hàng, 34dp, 48dp)` thay cho `min(1.44 · W, 60dp)`,
+  nên thanh gợi ý + lưới chiếm khoảng 55% chiều cao màn (máy 411dp: 4 hàng 42,5dp, có hàng số 34dp). Một tay bỏ qua.
+- Chia đôi (bật sẵn, có công tắc): `W = min(Wu / 10, 56dp)`, khoảng giữa `Wu − 10 · W`; ô có tâm quá giữa lưới dời
+  sang phải đúng khoảng đó (`12345|67890`, `QWERT|YUIOP`, `ASDFG|HJKL`, `⇧ZXCV|BNM⌫`). Khoảng giữa hẹp hơn 2 ô thì
+  không chia. Phím cách có ô ở cả hai nửa nên nối liền qua khoảng giữa; chạm vào khoảng giữa ở hàng khác, cách phím
+  quá nửa ô, thì bỏ qua.
+- Độ lệch chạm học riêng cho màn ngang. Android tắt ô nhập toàn màn hình của hệ thống khi ngang; iOS chừa vùng an
+  toàn hai bên (Dynamic Island).
+
 Mặc định dùng composing text. App trong danh sách dự phòng dùng
 `deleteSurroundingText` + `commitText`. Theo dõi thay đổi selection để giữ chữ và kết thúc
 âm tiết khi con trỏ di chuyển. Ô mật khẩu tắt Telex, gợi ý và học.
@@ -106,13 +118,14 @@ Mặc định dùng composing text. App trong danh sách dự phòng dùng
 - [x] **Gợi ý EN**: 50.000 từ theo độ phổ biến có sẵn + gói n-gram 1–3 từ tự nạp, chạy offline;
   hoàn thành theo ngữ cảnh và gợi ý từ tiếp theo, giữ hoa/thường, chạm để chèn. Không học chung
   với tiếng Việt, không hiện ở ô mật khẩu/email/URL/mã. Có pipeline dựng và đo trên tập test riêng.
+- [x] **Màn ngang**: profile riêng dạng chữ nhật (mặc định Truyền thống), lưới thấp khoảng 55% màn, chia đôi sát
+  hai mép (có công tắc), cả Android và iOS.
 - [x] **Sửa lỗi xét ngữ cảnh**: kết hợp chi phí sửa, độ phổ biến và xác suất n-gram cá nhân/gốc;
   áp dụng cả khi đang gõ và khi đặt con trỏ vào từ. Không có dữ liệu thì giữ thứ tự dự phòng.
   Test cùng lỗi với hai ngữ cảnh và kiểm tra độ trễ.
 
 ## 4. Để sau
 
-- [ ] Bàn phím chia đôi cho màn hình ngang.
 - [ ] Bàn phím nổi.
 - [ ] Nạp mô hình transformer nhỏ do người dùng cung cấp (GGUF/llama.cpp).
 

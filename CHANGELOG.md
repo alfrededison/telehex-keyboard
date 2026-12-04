@@ -6,6 +6,7 @@
 - Tổ ong 7 cột (có và không hàng số): 123 vào ô ⚙ cũ, ⌫ vào ô 123 cũ. Ở lớp 123, phím 1/2 nằm ở ô ☺; giữ 123 vẫn mở bàn phím số.
 - Tổ ong 8 cột (có và không hàng số): cũng dời 123 và ⌫ như vậy; ô ⌫ cũ thành ":" (vuốt xuống ra ";"), "!" giữ chỗ. Vuốt xuống "," "." không còn ra "?" "!" vì đã là phím riêng.
 - Truyền thống và Có hàng số: bỏ ô ⚙ ở hàng cuối, ↵ rộng gấp đôi. Có hàng số: vuốt xuống "." ra "`" thay cho "!", vì "!" đã ở phím 1 như bàn phím máy tính.
+- Màn ngang có bố cục riêng: chỉ kiểu phím chữ nhật (mặc định Truyền thống; chọn Có hàng số hay profile riêng cùng kiểu trong Cài đặt › Bàn phím, hoặc nút Profile trên bàn phím khi đang ngang), thấp còn khoảng nửa màn để vẫn thấy ứng dụng, và chia đôi sát hai mép cho hai ngón cái (tắt được). Màn dọc giữ bố cục đang dùng. Android không còn mở ô nhập toàn màn hình khi xoay ngang; iOS chừa chỗ cho Dynamic Island. Cả Android và iOS.
 - Profile riêng tạo từ bản trước được chuyển tự động theo cùng quy tắc, giữ độ lệch chạm đã học; profile hỏng không chuyển được thì thành profile có sẵn cùng kiểu bàn phím.
 
 ## 0.8.6 — 2026-11-22
