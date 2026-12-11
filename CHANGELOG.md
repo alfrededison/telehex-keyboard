@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.7 — unreleased
+## 0.8.7 — 2026-12-11
 
 - Nút ⚙ (Cài đặt) rời lưới phím lên góc trái thanh gợi ý, cạnh nút clipboard riêng (mở bảng sửa văn bản và clipboard history), để khỏi bấm nhầm khi gõ. Cả Android và iOS.
 - Tổ ong 7 cột (có và không hàng số): 123 vào ô ⚙ cũ, ⌫ vào ô 123 cũ. Ở lớp 123, phím 1/2 nằm ở ô ☺; giữ 123 vẫn mở bàn phím số.
