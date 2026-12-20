@@ -1,4 +1,6 @@
-- Gõ chuẩn hơn: thanh gợi ý sắp thứ tự và viết hoa/thường hợp lý hơn, gõ tắt khớp cả "k2", "@@g", tự viết hoa chỉ sau dấu chấm có khoảng trắng ("google.com" không bị viết hoa), hoàn tác xoá cả từ, đổi Việt/Anh giữa chừng thì chốt từ trước.
-- Chạm chính xác hơn: chạm vào khe giữa các phím ra phím gần nhất, học độ lệch chạm bật sẵn, gõ nhanh hai ngón cái hay gõ dồn ba phím không mất phím.
-- Phím ⇧ và ⌫ có màu riêng; phím ↵ ghi "Tìm", "Gửi", "Xong"… theo ô nhập.
-- Kéo phím cách sang trái tới mép bàn phím để xoá tới đầu dòng; dialpad ẩn phím "-" và "." ở ô chỉ nhận số nguyên.
+- Nút Cài đặt rời lưới phím lên góc trái thanh gợi ý, cạnh nút clipboard mới, để khỏi bấm nhầm khi gõ.
+- Tổ ong: phím 123 và ⌫ dời vào chỗ cũ của nút Cài đặt và 123. Tổ ong 8 cột có phím ":" riêng (vuốt xuống ra ";").
+- Truyền thống và Có hàng số: phím ↵ rộng gấp đôi. Có hàng số: vuốt xuống "." ra "`", vì "!" đã ở phím 1.
+- Màn ngang có bố cục riêng: phím chữ nhật thấp còn khoảng nửa màn để vẫn thấy ứng dụng, chia đôi sát hai mép cho hai ngón cái (tắt được), chừa chỗ cho Dynamic Island. Chọn bố cục ngang trong Cài đặt › Bàn phím; màn dọc giữ bố cục đang dùng.
+- Profile riêng tạo từ bản trước được chuyển tự động sang cách xếp phím mới, giữ độ lệch chạm đã học.
+- Bàn phím đổi đúng chiều cao khi đổi bố cục trong app.
