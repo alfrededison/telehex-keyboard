@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.8.8 — unreleased
+## 0.9.0 — unreleased
 
 - Nhớ số điện thoại và email hay nhập: gõ từ hai lần thì lần sau thanh gợi ý hiện sẵn. Ô số điện thoại và ô email gợi ý ngay khi chưa gõ gì; ô khác gợi ý khi gõ ba chữ số đầu ("091") hay phần đầu email có ký tự không phải chữ cái ("hieu@", "hieu.n"). Giữ gợi ý để quên. Không nhớ ở ô mật khẩu, khi ẩn danh hay khi dán; chỉ nhận số Việt Nam đủ độ dài hoặc số quốc tế có dấu + nên không nhớ mã OTP, số tài khoản, số thẻ. Tắt trong Cài đặt › Gợi ý là xoá hết đã nhớ. Cả Android và iOS; riêng ô số điện thoại trên iOS luôn dùng bàn phím hệ thống nên không có gợi ý này.
-- Chép một đoạn văn bản có email hay số (điện thoại, OTP, số tài khoản, số tiền) thì thanh gợi ý hiện riêng từng mục để chạm là dán, như Gboard. Ô email chỉ hiện email; ô số và ô điện thoại chỉ hiện số, bỏ dấu ngăn cách. Ẩn khi bắt đầu gõ, hết hạn sau 5 phút, bỏ qua ô mật khẩu và nội dung nhạy cảm; tắt được trong Cài đặt › Emoji và clipboard. Hiện chỉ có trên Android.
+- Chép một đoạn văn bản có email hay số (điện thoại, OTP, số tài khoản, số tiền) thì thanh gợi ý hiện riêng từng mục để chạm là dán. Ô email chỉ hiện email; ô số và ô điện thoại chỉ hiện số, bỏ dấu ngăn cách. Ẩn khi bắt đầu gõ, hết hạn sau 5 phút, bỏ qua ô mật khẩu và nội dung nhạy cảm; tắt được trong Cài đặt › Emoji và clipboard. Hiện chỉ có trên Android.
 - Chọn gợi ý ở chỗ sau con trỏ đã có khoảng trắng, xuống dòng hay dấu câu rồi gõ tiếp thì chữ mới được tách ra, không dính vào từ vừa chọn ("hel| world" chọn "help" rồi gõ "me" ra "help me world", trước đây "helpme world"; tiếng Việt từng ra "khoongcos"). Cả EN và VI, Android và iOS. Dấu câu vẫn đứng sát; ⌫ hay dời con trỏ rồi gõ thì vẫn là sửa từ đó.
 - Android: chạm ô đầu trên thanh gợi ý (đúng chữ đang gõ, như "hello" khi đang ở VI) chốt chữ đó kèm khoảng trắng; trước đây chạm không có tác dụng.
 

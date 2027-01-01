@@ -1,6 +1,3 @@
-- Nút Cài đặt rời lưới phím lên góc trái thanh gợi ý, cạnh nút clipboard mới, để khỏi bấm nhầm khi gõ.
-- Tổ ong: phím 123 và ⌫ dời vào chỗ cũ của nút Cài đặt và 123. Tổ ong 8 cột có phím ":" riêng (vuốt xuống ra ";").
-- Truyền thống và Có hàng số: phím ↵ rộng gấp đôi. Có hàng số: vuốt xuống "." ra "`", vì "!" đã ở phím 1.
-- Màn ngang có bố cục riêng: phím chữ nhật thấp còn khoảng nửa màn để vẫn thấy ứng dụng, chia đôi sát hai mép cho hai ngón cái (tắt được), chừa chỗ cho Dynamic Island. Chọn bố cục ngang trong Cài đặt › Bàn phím; màn dọc giữ bố cục đang dùng.
-- Profile riêng tạo từ bản trước được chuyển tự động sang cách xếp phím mới, giữ độ lệch chạm đã học.
-- Bàn phím đổi đúng chiều cao khi đổi bố cục trong app.
+- Nhớ số điện thoại và email hay nhập: gõ từ hai lần thì lần sau thanh gợi ý hiện sẵn. Ô email gợi ý ngay khi chưa gõ gì; ô khác gợi ý khi gõ ba chữ số đầu ("091") hay phần đầu email ("hieu@"). Giữ một gợi ý để quên.
+- TeleHex không gửi số và email đã nhớ đi đâu. Không nhớ khi dán hay khi ẩn danh, không nhớ mã OTP, số tài khoản, số thẻ. Tắt trong Cài đặt là xoá hết. Ô số điện thoại luôn dùng bàn phím của iOS nên không có gợi ý này.
+- Chọn gợi ý ở giữa câu rồi gõ tiếp thì chữ mới được tách ra, không dính vào từ vừa chọn ("help me world" thay vì "helpme world"), cả tiếng Việt và tiếng Anh.

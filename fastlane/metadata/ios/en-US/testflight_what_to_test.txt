@@ -1,7 +1,9 @@
 Turn it on: open TeleHex and follow the welcome steps (Settings › General › Keyboard › Keyboards › Add New Keyboard › TeleHex), then tap the test field and hold the globe key to pick TeleHex.
 
 Please try:
-• This build changes how taps are recognised: try fast typing, taps near key edges, overlapping two-thumb taps, and two-finger left/right swipes for undo/redo.
+• New in this build: type a phone number or email twice, then type it again and see whether the suggestion bar offers it; hold the suggestion to forget it.
+• Pick a suggestion in the middle of a sentence and keep typing: is the new word separated from the one you picked?
+• Fast typing, taps near key edges, overlapping two-thumb taps, and two-finger left/right swipes for undo/redo.
 • The new shift/backspace colour, and the return key label (Search, Send, Done…) in different fields.
 • Typing Telex in the apps you use (Messages, Safari, Notes, chat apps): are tone marks placed right, are letters ever doubled or lost?
 • Space bar gestures: swipe left to delete, down to switch Vietnamese/English, hold and drag to move the cursor. Glide across letters to slide-type.

@@ -1,6 +1,3 @@
-- The Settings button moves off the keys to the left end of the suggestion bar, next to a new clipboard button, so you no longer hit it while typing.
-- Hexagonal: the 123 and backspace keys move into the old Settings and 123 spots. The 8-column Hexagonal gets its own ":" key (swipe down for ";").
-- Traditional and Number row: the return key is twice as wide. Number row: swipe down on "." for "`", since "!" is on the 1 key.
-- Landscape has its own layout: lower rectangular keys that take about half the screen so you still see the app, split to both edges for your thumbs (can be turned off), with room for the Dynamic Island. Pick the landscape layout in Settings › Keyboard; portrait keeps the layout you use.
-- Profiles you made earlier move to the new key arrangement automatically and keep their learned touch offsets.
-- The keyboard resizes correctly when you change the layout in the app.
+- Remembers phone numbers and emails you type often: after you type one twice, the suggestion bar offers it next time. Email fields suggest right away; other fields suggest after the first three digits ("091") or the start of an email ("hieu@"). Hold a suggestion to forget it.
+- TeleHex never sends remembered numbers and emails anywhere. Nothing is remembered from pasted text or in incognito mode, nor are one-time codes, bank account or card numbers. Turning it off in Settings deletes everything. Phone number fields always use the iOS keyboard, so they don't show these suggestions.
+- When you pick a suggestion in the middle of a sentence and keep typing, the new word is now separated instead of sticking to the one you picked ("help me world", not "helpme world"), in both Vietnamese and English.
