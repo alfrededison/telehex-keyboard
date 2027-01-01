@@ -161,6 +161,10 @@ final class TypingSessionTests: XCTestCase {
         document.cursor = 0; session.refreshCandidates(in: document)
         document.cursor = 4; session.refreshCandidates(in: document)
         session.press("s", in: document); XCTAssertEqual(document.text, "helps y")
+        // Dời tới chỗ khác cũng kết thúc bằng cùng chữ: vẫn là gõ tiếp vào từ ở đó
+        (session, document) = picked()
+        document.text += " xhelp"; document.cursor = document.text.count; session.refreshCandidates(in: document)
+        session.press("s", in: document); XCTAssertEqual(document.text, "help y xhelps")
     }
     func testShortcutDoesNotFireOverASelection() {
         let (session,document) = configured()

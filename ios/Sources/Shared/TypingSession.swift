@@ -34,9 +34,9 @@ final class TypingSession {
     private var expectedContext: String?
     private var documentID: UUID?
     private var automaticSpace: DocumentAnchor?
-    /// Gợi ý vừa chèn không kèm khoảng trắng vì sau con trỏ đã có khoảng trắng hay dấu câu: chữ gõ tiếp ngay sau nó được
+    /// Chỗ vừa chèn một gợi ý không kèm khoảng trắng vì sau con trỏ đã có khoảng trắng hay dấu câu: chữ gõ tiếp ngay sau nó được
     /// tách ra ("hel| world" chọn "help" rồi gõ "me" → "help me world"). Như Android.
-    private var unspacedPick: String?
+    private var unspacedPick: DocumentAnchor?
     private var candidateAnchor: DocumentAnchor?
     private enum Target { case composition, next, cursor(String, String), glide }
     private var target = Target.composition
@@ -207,8 +207,7 @@ final class TypingSession {
     }
     /// Con trỏ vẫn đứng ngay sau gợi ý vừa chèn không kèm khoảng trắng.
     private func followsUnspacedPick(in document: TextDocument) -> Bool {
-        guard let unspacedPick, document.selection?.isEmpty != false else { return false }
-        return document.beforeInput?.hasSuffix(unspacedPick) == true
+        document.selection?.isEmpty != false && unspacedPick?.matches(document) == true
     }
     /// Con trỏ ngay sau một từ đã chốt (vừa xoá dấu cách, hoặc chạm vào cuối từ): nạp lại từ đó làm âm tiết
     /// đang soạn để phím kế tiếp gõ tiếp vào nó như Android: "hiêu␣" ⌫ s → hiếu, chạm sau "ban" rồi gõ s → bán.
@@ -255,7 +254,7 @@ final class TypingSession {
             change(old: head + tail, new: insertion(before: document.afterInput), in: document)
         }
         reset()
-        if addedSpace { automaticSpace = DocumentAnchor(document) } else if !insertedEmoji { unspacedPick = value }
+        if addedSpace { automaticSpace = DocumentAnchor(document) } else if !insertedEmoji { unspacedPick = DocumentAnchor(document) }
         refreshCandidates(in: document)
     }
     /// Ô cho phép gõ vuốt: không phải email, URL, ô số; đã nạp từ điển. Như Android, gõ vuốt tiếng Việt chạy cả khi tắt gợi ý

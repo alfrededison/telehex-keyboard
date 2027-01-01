@@ -177,11 +177,13 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
      * sau đó (phím kế tiếp) xoá khoảng trắng này: chọn "không" rồi gõ "," ra "không,".
      */
     private var suggestionSpace: String? = null
+    /** Văn bản quanh con trỏ: nhận ra con trỏ còn ở đúng chỗ cũ, kể cả khi chỗ khác cũng kết thúc bằng cùng chữ. */
+    private data class CursorContext(val before: String, val after: String)
     /**
-     * Văn bản vừa chèn từ một gợi ý mà không kèm khoảng trắng, vì sau con trỏ đã có khoảng trắng hay dấu câu. Chữ gõ tiếp
-     * ngay sau nó được tách ra ([separateFromPick]): "hel| world" chọn "help" rồi gõ "me" ra "help me world".
+     * Chỗ vừa chèn một gợi ý mà không kèm khoảng trắng, vì sau con trỏ đã có khoảng trắng hay dấu câu. Chữ gõ tiếp
+     * ngay sau gợi ý đó được tách ra ([separateFromPick]): "hel| world" chọn "help" rồi gõ "me" ra "help me world".
      */
-    private var unspacedPick: String? = null
+    private var unspacedPick: CursorContext? = null
     private var numberSigned = true
     private var numberDecimal = true
     private var autoDial = false
@@ -335,6 +337,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
 
     private fun insertEmoji(emoji: String) {
         val e = preferredEmoji(emoji)
+        if (emojiSearch) stopEmojiSearch() // chữ đang tìm không nằm trong ô nhập
         separateFromPick(e)
         commitSyllable(e)
         prefs.recentEmoji = listOf(emoji) + prefs.recentEmoji.filter { it != emoji }
@@ -702,7 +705,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         candStart = candidatesStart; candEnd = candidatesEnd
         selStart = newSelStart; selEnd = newSelEnd
         // Con trỏ rời khỏi gợi ý vừa chọn: quay lại sau đó là để sửa từ ấy, đừng tách
-        if (unspacedPick?.let { endsBeforeCursor(it) } == false) unspacedPick = null
+        if (unspacedPick != null && !atUnspacedPick()) unspacedPick = null
         if (!engine.isEmpty) {
             val ic = currentInputConnection
             // Update có thể là của lần commit trước đến trễ (candidatesStart = -1 dù ta đã gửi composing mới),
@@ -731,19 +734,23 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
     /** [text] vừa chèn từ một gợi ý; [spaced]: kết thúc bằng khoảng trắng tự thêm. */
     private fun rememberPick(text: String, spaced: Boolean) {
         suggestionSpace = text.takeIf { spaced }
-        unspacedPick = text.takeIf { !spaced }
+        unspacedPick = if (spaced) null else cursorContext()
     }
 
-    private fun endsBeforeCursor(text: String): Boolean =
-        !hasSelection() && currentInputConnection?.getTextBeforeCursor(text.length, 0)?.toString() == text
+    private fun cursorContext(): CursorContext? {
+        val ic = currentInputConnection ?: return null
+        return CursorContext(ic.getTextBeforeCursor(160, 0)?.toString() ?: return null, ic.getTextAfterCursor(64, 0)?.toString() ?: return null)
+    }
+
+    private fun atUnspacedPick(): Boolean = !hasSelection() && unspacedPick != null && cursorContext() == unspacedPick
 
     /** Sắp chèn [typed] ngay sau gợi ý chưa có khoảng trắng ([unspacedPick]): thêm khoảng trắng trước nó. */
     private fun separateFromPick(typed: String) {
-        val pick = unspacedPick ?: return
-        if (emojiSearch) return
+        if (unspacedPick == null || emojiSearch) return
+        val separate = engine.isEmpty && Spacing.spaceBeforeTyping(typed) && atUnspacedPick()
         unspacedPick = null
+        if (!separate) return
         val ic = currentInputConnection ?: return
-        if (!engine.isEmpty || !Spacing.spaceBeforeTyping(typed) || !endsBeforeCursor(pick)) return
         sink.commit(ic, " ")
         history.record(EditHistory.Op.Insert(" "))
     }
@@ -1216,7 +1223,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
 
     private fun deleteBackward() {
         if (glideSuggestions.isNotEmpty()) { clearGlide(); updateBar(); return }
-        unspacedPick = null // xoá rồi gõ tiếp là sửa từ vừa chọn
+        if (!emojiSearch) unspacedPick = null // xoá rồi gõ tiếp là sửa từ vừa chọn
         val ic = currentInputConnection ?: return
         if (engine.backspace()) { updateComposing(); return }
         if (emojiSearch) { cancelEmojiSearch(); return } // ô tìm đã trống: đừng xoá chữ trong ô nhập
