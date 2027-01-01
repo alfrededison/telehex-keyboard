@@ -215,7 +215,22 @@ class CandidateBar(context: Context) : LinearLayout(context) {
         scrollToStart()
     }
 
-    private fun chip(text: String, selected: Boolean, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+    /** Email, số tách từ văn bản vừa chép, có biểu tượng clipboard; chạm để dán riêng mục đó. */
+    fun showClips(clips: List<String>, onPick: (String) -> Unit) {
+        clear()
+        for (c in clips) chip(c, selected = false) { onPick(c) }.apply {
+            contentDescription = "Dán $c"
+            val icon = context.getDrawable(R.drawable.ic_edit_paste)?.mutate()?.apply {
+                setTint(theme.chipFg)
+                setBounds(0, 0, dp(16), dp(16))
+            }
+            setCompoundDrawablesRelative(icon, null, null, null)
+            compoundDrawablePadding = dp(6)
+        }
+        scrollToStart()
+    }
+
+    private fun chip(text: String, selected: Boolean, onLongClick: (() -> Unit)? = null, onClick: () -> Unit): TextView {
         val tv = TextView(context).apply {
             this.text = text
             textSize = 17f
@@ -234,6 +249,7 @@ class CandidateBar(context: Context) : LinearLayout(context) {
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38))
         lp.marginEnd = dp(6)
         row.addView(tv, lp)
+        return tv
     }
 
     /** Một nút trên thanh chỉnh sửa: nhãn, gợi ý cử chỉ (dòng nhỏ), hành động. */

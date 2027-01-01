@@ -128,6 +128,11 @@ class Prefs(context: Context, fileName: String = "telehex") {
         get() = sp.getBoolean(KEY_CLIPBOARD, true)
         set(v) = sp.edit().putBoolean(KEY_CLIPBOARD, v).apply()
 
+    /** Gợi ý dán riêng email, số trong văn bản vừa chép. */
+    var clipboardSuggestions: Boolean
+        get() = sp.getBoolean(KEY_CLIPBOARD_SUGGESTIONS, true)
+        set(v) = sp.edit().putBoolean(KEY_CLIPBOARD_SUGGESTIONS, v).apply()
+
     /** Gõ tắt do người dùng định nghĩa: "ko" → "không". */
     var shortcuts: Map<String, String>
         get() = sp.getString(KEY_SHORTCUTS, null)?.let { json ->
@@ -529,6 +534,7 @@ class Prefs(context: Context, fileName: String = "telehex") {
         const val KEY_SKIN_TONE = "skin_tone"
         const val KEY_EMOJI_GENDER = "emoji_gender"
         const val KEY_CLIPBOARD = "clipboard_history"
+        const val KEY_CLIPBOARD_SUGGESTIONS = "clipboard_suggestions"
         const val KEY_SHORTCUTS = "shortcuts"
         const val KEY_PREDICTIONS = "predictions"
         const val KEY_GLIDE = "glide_typing"
@@ -569,6 +575,7 @@ class Prefs(context: Context, fileName: String = "telehex") {
             KEY_PREDICTIONS to Boolean::class, KEY_GLIDE to Boolean::class, KEY_INCOGNITO to Boolean::class,
             KEY_DYNAMIC_ZONES to Boolean::class, KEY_LEARN_OFFSETS to Boolean::class,
             KEY_ONE_HANDED to Int::class, KEY_SKIN_TONE to Int::class, KEY_EMOJI_GENDER to Int::class, KEY_CLIPBOARD to Boolean::class,
+            KEY_CLIPBOARD_SUGGESTIONS to Boolean::class,
             KEY_SHORTCUTS to String::class, KEY_AUTO_CAP to Boolean::class,
             KEY_SWIPE_GRID to String::class, KEY_SYMBOL_PAGES to String::class,
             KEY_PROFILES to String::class, KEY_ACTIVE_PROFILE to String::class,

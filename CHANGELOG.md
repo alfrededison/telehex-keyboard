@@ -2,6 +2,8 @@
 
 ## 0.8.8 — unreleased
 
+- Chép một đoạn văn bản có email hay số (điện thoại, OTP, số tài khoản, số tiền) thì thanh gợi ý hiện riêng từng mục để chạm là dán, như Gboard. Ô email chỉ hiện email; ô số và ô điện thoại chỉ hiện số, bỏ dấu ngăn cách. Ẩn khi bắt đầu gõ, hết hạn sau 5 phút, bỏ qua ô mật khẩu và nội dung nhạy cảm; tắt được trong Cài đặt › Emoji và clipboard. Hiện chỉ có trên Android.
+
 ## 0.8.7 — 2026-12-11
 
 - Nút ⚙ (Cài đặt) rời lưới phím lên góc trái thanh gợi ý, cạnh nút clipboard riêng (mở bảng sửa văn bản và clipboard history), để khỏi bấm nhầm khi gõ. Cả Android và iOS.

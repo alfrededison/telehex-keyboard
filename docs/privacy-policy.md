@@ -1,6 +1,6 @@
 # Chính sách quyền riêng tư – TeleHex
 
-*Cập nhật: 2026-11-11 · English below*
+*Cập nhật: 2027-01-01 · English below*
 
 TeleHex là bàn phím tiếng Việt mã nguồn mở, do Hieu Nguyen Duc phát triển. Chính sách này áp dụng cho TeleHex trên Android và trên iOS/iPadOS (cùng mã `com.telehex.keyboard`). Phần nào chỉ đúng với một nền tảng thì có ghi rõ.
 
@@ -18,6 +18,7 @@ Là một bàn phím, TeleHex nhận các phím bạn gõ để chuyển Telex t
 - **Clipboard history** (nếu bật): tối đa 30 mục thường; mục ghim giữ đến khi bạn xoá.
   - Android: mục thường bị xoá sau 1 giờ. Nội dung bạn sao chép ở bất kỳ ứng dụng nào trong lúc TeleHex là bàn phím đang dùng, kể cả khi bàn phím đang ẩn. Bỏ qua khi ô vừa nhập gần nhất là ô mật khẩu và khi Android đánh dấu nội dung là nhạy cảm.
   - iOS: chỉ hoạt động khi bạn bật Truy cập đầy đủ cho bàn phím và bật tuỳ chọn này. Bàn phím chỉ đọc clipboard khi bạn mở bảng clipboard, và iOS có thể hỏi quyền dán trước mỗi lần đọc. Mục thường bị xoá sau 1 giờ khi bàn phím mở ra lúc còn Truy cập đầy đủ; nếu bạn thu hồi quyền này, các mục đã lưu nằm yên trong bộ nhớ riêng của bàn phím cho tới khi bạn tắt tuỳ chọn. Tắt tuỳ chọn sẽ xoá hết.
+- **Gợi ý dán email và số** (chỉ Android, nếu bật): TeleHex tìm email và số trong văn bản bạn vừa sao chép để gợi ý dán trong 5 phút. Các mục này chỉ nằm trong bộ nhớ tạm, không ghi xuống máy, và cũng bỏ qua ô mật khẩu cùng nội dung nhạy cảm như trên. Tuỳ chọn này độc lập với Clipboard history.
 - **Gói ngôn ngữ** (`.ngram`) mà bạn tự nạp.
 
 Gỡ ứng dụng hoặc xoá dữ liệu ứng dụng sẽ xoá toàn bộ những dữ liệu trên.
@@ -56,7 +57,7 @@ Gửi câu hỏi qua [GitHub Issues](https://github.com/alfrededison/telehex-key
 
 # Privacy Policy – TeleHex
 
-*Updated: 2026-11-11*
+*Updated: 2027-01-01*
 
 TeleHex is an open-source Vietnamese keyboard developed by Hieu Nguyen Duc. This policy covers TeleHex on Android and on iOS/iPadOS (both `com.telehex.keyboard`). Anything that applies to only one platform says so.
 
@@ -74,6 +75,7 @@ As a keyboard, TeleHex receives the keys you type to turn Telex into accented te
 - **Clipboard history** (when enabled): 30 regular items at most; pinned items stay until you remove them.
   - Android: regular items are deleted after 1 hour. Text you copy in any app while TeleHex is your active keyboard, even when the keyboard is hidden. Skipped when the last field you typed in is a password field and for content Android marks as sensitive.
   - iOS: works only when you allow Full Access for the keyboard and turn the option on. The keyboard reads the clipboard only when you open the clipboard panel, and iOS may ask for paste permission before each read. Regular items are deleted after 1 hour when the keyboard opens while it still has Full Access; if you revoke Full Access, saved items stay in the keyboard's private storage until you turn the option off. Turning the option off deletes everything.
+- **Email and number paste suggestions** (Android only, when enabled): TeleHex looks for email addresses and numbers in the text you just copied and offers them for pasting for 5 minutes. They are held in memory only, never written to storage, and password fields and sensitive content are skipped as above. This option is independent of Clipboard history.
 - **Language packs** (`.ngram`) you import yourself.
 
 Uninstalling the app or clearing its data deletes all of the above.

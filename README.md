@@ -74,7 +74,8 @@ Bàn phím **không bao giờ tự đổi chữ** đã gõ. Thanh trên bàn ph�
 - gợi ý sửa khi âm tiết chưa hợp lệ (phím lân cận trên lưới lục giác, thiếu/thừa/đảo phím, quên phím Telex), chữ đang gõ luôn giữ nguyên ở ô đầu; thứ tự xét hai âm tiết trước từ từ mô hình cá nhân/gói ngôn ngữ, thiếu dữ liệu thì giữ xếp hạng theo lỗi gõ và độ phổ biến;
 - gợi ý âm tiết tiếp theo sau khi chạm cách (học từ chính bạn; giữ một gợi ý để xoá khỏi từ điển cá nhân);
 - phương án sửa cho từ đã gõ khi đặt con trỏ vào từ, dùng ngữ cảnh thực tế ngay trước từ đó;
-- emoji theo từ khoá (gõ "cười" → 😂).
+- emoji theo từ khoá (gõ "cười" → 😂);
+- email và số (điện thoại, OTP, số tài khoản, số tiền) tách từ văn bản vừa chép, như Gboard (Android): chạm để dán riêng mục đó, các mục khác vẫn còn để điền tiếp ô khác. Ô email chỉ hiện email; ô số và ô điện thoại chỉ hiện số, bỏ dấu ngăn cách. Ẩn khi bắt đầu gõ, hết hạn sau 5 phút; không hiện ở ô mật khẩu. Tắt được trong Cài đặt › Emoji và clipboard.
 
 Tiếng Việt có sẵn asset từ vựng/tần suất để bổ sung hoàn thành âm tiết khi chưa nạp gói VI
 và mở rộng vốn từ cho gõ vuốt. Bảng cụm từ cũng nằm trong asset; dữ liệu cá nhân và cụm từ theo ngữ cảnh được ưu tiên;
