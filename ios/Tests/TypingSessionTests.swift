@@ -89,6 +89,14 @@ final class TypingSessionTests: XCTestCase {
         type("0912",session,document)
         XCTAssertEqual(session.candidates,["0912345678"])
     }
+    func testContactsAreRememberedOnReturnButNotWhenPasted() {
+        let (session,document) = configured()
+        let memory = ContactMemory(saved: ""); session.contacts = memory; session.contactField = .text
+        session.insertText("0912345678 ",in: document); session.press("⌫",in: document); session.press("\n",in: document)
+        XCTAssertTrue(memory.isEmpty)
+        type("0912345678\n",session,document)
+        XCTAssertFalse(memory.isEmpty)
+    }
     func testIncognitoDoesNotRememberContacts() {
         let (session,document) = configured(true)
         let memory = ContactMemory(saved: ""); session.contacts = memory; session.contactField = .phone

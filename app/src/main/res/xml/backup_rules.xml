@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 trở xuống: như data_extraction_rules.xml. -->
+<!-- Android 11 trở xuống: như data_extraction_rules.xml, nhưng áp cho cả chuyển sang máy mới. -->
 <full-backup-content>
     <exclude domain="file" path="clipboard.json" />
     <exclude domain="file" path="contacts.tsv" />
+    <exclude domain="file" path="contacts.tsv.tmp" />
 </full-backup-content>

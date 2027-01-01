@@ -2,7 +2,7 @@
 
 ## 0.8.8 — unreleased
 
-- Nhớ số điện thoại và email hay nhập: gõ từ hai lần thì lần sau thanh gợi ý hiện sẵn. Ô số điện thoại và ô email gợi ý ngay khi chưa gõ gì; ô khác gợi ý khi gõ ba chữ số đầu ("091") hay phần đầu email có ký tự không phải chữ cái ("hieu@", "hieu.n"). Giữ gợi ý để quên. Không nhớ ở ô mật khẩu, khi ẩn danh hay khi dán; chỉ nhận số Việt Nam đủ độ dài hoặc số quốc tế có dấu + nên không nhớ mã OTP, số tài khoản, số thẻ. Tắt trong Cài đặt › Gợi ý là xoá hết đã nhớ. Cả Android và iOS.
+- Nhớ số điện thoại và email hay nhập: gõ từ hai lần thì lần sau thanh gợi ý hiện sẵn. Ô số điện thoại và ô email gợi ý ngay khi chưa gõ gì; ô khác gợi ý khi gõ ba chữ số đầu ("091") hay phần đầu email có ký tự không phải chữ cái ("hieu@", "hieu.n"). Giữ gợi ý để quên. Không nhớ ở ô mật khẩu, khi ẩn danh hay khi dán; chỉ nhận số Việt Nam đủ độ dài hoặc số quốc tế có dấu + nên không nhớ mã OTP, số tài khoản, số thẻ. Tắt trong Cài đặt › Gợi ý là xoá hết đã nhớ. Cả Android và iOS; riêng ô số điện thoại trên iOS luôn dùng bàn phím hệ thống nên không có gợi ý này.
 
 ## 0.8.7 — 2026-12-11
 

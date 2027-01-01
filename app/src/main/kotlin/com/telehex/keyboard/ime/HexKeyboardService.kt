@@ -1294,6 +1294,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
     private fun pressEnter() {
         if (emojiSearch) { cancelEmojiSearch(); return } // không gửi / xuống dòng trong ô nhập
         commitSyllable()
+        noteContact() // chốt từ có thể vừa trả lại phím đã gõ: "x.ìno" → "x.info"
         finishContact()
         if (sendDefaultEditorAction(true)) return
         if ((currentInputEditorInfo?.inputType ?: InputType.TYPE_NULL) == InputType.TYPE_NULL) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)

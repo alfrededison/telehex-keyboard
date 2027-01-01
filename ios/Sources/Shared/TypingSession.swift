@@ -189,7 +189,7 @@ final class TypingSession {
         synchronize(with: document)
         if case .glide = target { target = .composition; latestSuggestions = [] }
         defer {
-            if key == "\n" { finishContact() } else { noteContact(deleted: key == "⌫", in: document) }
+            if key != "\n" { noteContact(deleted: key == "⌫", in: document) }
             refreshCandidates(in: document)
         }
         let removeSpace = Spacing.shared.removesAutoSpace(typed: key) && automaticSpace?.matches(document) == true
@@ -225,6 +225,8 @@ final class TypingSession {
                 } else { learn(composing, before: context) }
             }
             reset()
+            // ↵: từ vừa chốt có thể đã trả lại phím đã gõ ("x.ìno" → "x.info"), nên đọc lại trước khi coi là xong
+            if key == "\n" { noteContact(deleted: false, in: document); finishContact() }
             change(old: removeSpace ? " " : "", new: key, in: document, typing: true)
         }
     }

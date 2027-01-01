@@ -6,6 +6,7 @@
     <cloud-backup>
         <exclude domain="file" path="clipboard.json" />
         <exclude domain="file" path="contacts.tsv" />
+        <exclude domain="file" path="contacts.tsv.tmp" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="clipboard.json" />

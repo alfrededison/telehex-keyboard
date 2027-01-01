@@ -34,7 +34,7 @@ class ContactMemoryTest {
     @Test
     fun remembersTheFinishedFormNotTheStepsBeforeIt() {
         type("a@b.co"); type("m"); type(" ok")
-        assertEquals("1\t8\ta@b.com\n", memory.serialize())
+        assertEquals("1\t9\ta@b.com\n", memory.serialize())
         cleared(); type("x@vn.com.vn."); leave()
         assertEquals(0, uses("x@vn.com")); assertEquals(1, uses("x@vn.com.vn"))
     }
@@ -65,7 +65,50 @@ class ContactMemoryTest {
     fun contactsAlreadyInTheFieldAreNotCounted() {
         text = "0912345678"; type(" goi nhe"); leave()
         text = "a@b.com"; type(". "); leave()
+        text = "goi 0912345678 nhe"; backspace(4); leave()
+        text = "0912345678 "; backspace(); type(" a"); leave()
         assertTrue(memory.isEmpty)
+    }
+
+    @Test
+    fun pastedContactsAreNotCountedEvenAfterEditing() {
+        type("so cua anh la "); text += "0912345678 "; backspace(); leave()
+        type("so cua anh la "); text += "0912345678"; type(" nhe"); leave()
+        type("so la "); text += "091234567"; type("8 "); leave()
+        text = "a@b.co"; type("m"); leave()
+        // Cả ô bị thay bằng nội dung dán: app vừa gửi tin nhắn, hoặc chọn hết rồi dán; phím tiếp theo là cách, ↵ hay ⌫
+        for (before in listOf("alo anh oi toi den roi", "alo", "a", "12345678", "hen gap lai nhe")) {
+            for (pasted in listOf("0912345678", "hieu@gmail.com", "a@b.vn")) {
+                type(before); text = pasted; type(" "); leave()
+                type(before); text = pasted; memory.observe(text, false, ++now); leave()
+                type(before); text = "$pasted "; backspace(); leave()
+                type(before); text = "${pasted}x"; backspace(); leave()
+            }
+        }
+        assertEquals("", memory.serialize())
+        // Dán chữ khác rồi tự gõ số thì vẫn nhớ
+        text = "noi dung dan vao tu cho khac "; type("0912345678"); leave()
+        assertEquals(1, uses("0912345678"))
+    }
+
+    @Test
+    fun remembersNumbersRegroupedByTheField() {
+        for (shown in listOf("0", "09", "091", "0912", "0912 3", "091 234", "091 234 5", "091 234 56", "091 234 567", "091 234 56 78")) {
+            text = shown; memory.observe(text, false, ++now)
+        }
+        leave()
+        assertEquals(1, uses("0912345678"))
+    }
+
+    @Test
+    fun remembersInLongTextAndWhenTelexKeysAreRestored() {
+        type("chu ".repeat(60) + "0912345678"); backspace(2); type("78 nhe"); leave()
+        assertEquals(1, uses("0912345678"))
+        // VI: "info" đang hiện "ìno", chạm cách hay ↵ mới trả lại phím đã gõ
+        for (end in listOf(" ", "")) {
+            type("an@x.ìno"); text = "an@x.info$end"; memory.observe(text, false, ++now); leave()
+        }
+        assertEquals(2, uses("an@x.info"))
     }
 
     @Test
@@ -132,5 +175,12 @@ class ContactMemoryTest {
         repeat(ContactMemory.MAX_ENTRIES + 5) { type("a$it@x.vn"); leave() }
         assertEquals(ContactMemory.MAX_ENTRIES, memory.serialize().trim().lines().size)
         assertEquals(2, uses("giu@x.vn")); assertEquals(0, uses("a0@x.vn"))
+    }
+
+    @Test
+    fun stillLearnsWhenFullOfFrequentContacts() {
+        repeat(ContactMemory.MAX_ENTRIES) { learnTwice("a$it@x.vn") }
+        learnTwice("moi@x.vn")
+        assertEquals(2, uses("moi@x.vn")); assertEquals(0, uses("a0@x.vn")); assertEquals(2, uses("a1@x.vn"))
     }
 }

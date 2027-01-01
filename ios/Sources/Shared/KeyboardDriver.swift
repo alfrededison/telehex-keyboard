@@ -149,7 +149,7 @@ final class KeyboardDriver {
         try? store.save(Data(contacts.serialize().utf8), name: KeyboardDataStore.contactsFile)
     }
     /// Loại ô nhập đối với việc nhớ số điện thoại và email. Thanh địa chỉ/tìm kiếm của trình duyệt và ô chỉ nhận chữ Latinh (tên đăng nhập,
-    /// mã) thì không nhớ.
+    /// mã) thì không nhớ. iOS tự thay bằng bàn phím hệ thống ở ô số điện thoại, nên `.phone` chỉ gặp ở bàn phím nhúng trong app.
     static func contactField(_ type: UIKeyboardType) -> ContactField {
         switch type {
         case .emailAddress: return .email
