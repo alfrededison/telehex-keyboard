@@ -1519,6 +1519,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
      * nếu văn bản trước con trỏ vẫn đúng là gợi ý đó (con trỏ chưa bị dời đi).
      */
     private fun insertChar(text: String, autoSpace: String?) {
+        if (emojiSearch && text.isNotBlank()) stopEmojiSearch() // số, dấu câu vào ô nhập: thoát tìm trước để còn tách khỏi gợi ý
         val ic = currentInputConnection
         if (autoSpace != null && ic != null && engine.isEmpty && !hasSelection() &&
             Spacing.removesAutoSpace(text) &&
