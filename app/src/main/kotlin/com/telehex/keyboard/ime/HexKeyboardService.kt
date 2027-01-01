@@ -23,6 +23,9 @@ import com.telehex.layout.Landscape
 import com.telehex.layout.Profile
 import com.telehex.keyboard.settings.SettingsActivity
 import com.telehex.typing.CapsState
+import com.telehex.typing.ClipEntities
+import com.telehex.typing.ClipEntity
+import com.telehex.typing.ClipField
 import com.telehex.typing.EnterKey
 import com.telehex.typing.Shortcuts
 import com.telehex.typing.Spacing
@@ -49,6 +52,11 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
     private var expandedSuggestions: SuggestionPanel? = null
     private lateinit var clipboardStore: ClipboardStore
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { onClipChanged() }
+    /** Email, số trong văn bản vừa chép, gợi ý dán riêng từng mục; chỉ giữ trong bộ nhớ. */
+    private var clipEntities: List<ClipEntity> = emptyList()
+    private var clipTime = 0L
+    /** Đã gõ vào ô hiện tại: nhường thanh gợi ý cho chữ đang gõ tới khi sang ô khác hoặc chép tiếp. */
+    private var clipsHidden = false
     /** Chế độ tìm emoji: chữ gõ vào thanh tìm thay vì ô nhập. */
     private var emojiSearch = false
 
@@ -216,16 +224,51 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         store.loadAsync { if (predictions === store && ::candidateBar.isInitialized && isInputViewShown) updateBar() }
     }
 
-    /** Lưu clipboard history; bỏ qua nội dung nhạy cảm và khi đang ở ô mật khẩu. */
     private fun onClipChanged() {
-        if (!prefs.clipboardHistory || secureField) return
+        clipEntities = emptyList() // kể cả khi clipboard vừa bị xoá hay nội dung mới không được đọc
+        readClip()
+        if (::candidateBar.isInitialized && isInputViewShown) updateBar()
+    }
+
+    /** Lưu clipboard history và tách email, số để gợi ý; bỏ qua nội dung nhạy cảm và khi đang ở ô mật khẩu. */
+    private fun readClip() {
+        if ((!prefs.clipboardHistory && !prefs.clipboardSuggestions) || secureField) return
         val clip = clipboard().primaryClip ?: return
         if (clip.itemCount == 0) return
         val desc = clip.description
         if (Build.VERSION.SDK_INT >= 33 && desc.extras?.getBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE) == true) return
-        val text = clip.getItemAt(0).coerceToText(this)?.toString() ?: return
+        val item = clip.getItemAt(0)
+        // Chỉ chữ thật: chép ảnh hay file ra URI, số trong đó vô nghĩa
+        if (prefs.clipboardSuggestions) item.text?.let {
+            clipEntities = ClipEntities.find(it.toString())
+            clipTime = android.os.SystemClock.elapsedRealtime()
+            clipsHidden = false
+        }
+        if (!prefs.clipboardHistory) return
+        val text = item.coerceToText(this)?.toString() ?: return
         clipboardStore.add(text)
         if (mode == Mode.EDIT) editPanel?.showClipboard(clipboardStore.all())
+    }
+
+    /** Email, số vừa chép hợp với ô đang nhập; rỗng khi đã gõ vào ô, quá hạn hoặc ở ô mật khẩu. */
+    private fun clipOffers(): List<String> {
+        if (clipEntities.isEmpty() || clipsHidden || secureField || !prefs.clipboardSuggestions) return emptyList()
+        if (android.os.SystemClock.elapsedRealtime() - clipTime > CLIP_OFFER_MS) { clipEntities = emptyList(); return emptyList() }
+        return ClipEntities.offers(clipEntities, clipField())
+    }
+
+    private fun clipField(): ClipField = when {
+        numberOnly -> ClipField.NUMBER
+        autoDial -> ClipField.PHONE
+        emailField -> ClipField.EMAIL
+        else -> ClipField.TEXT
+    }
+
+    /** Dán một mục; các mục còn lại vẫn hiện để điền tiếp ô khác (email rồi số điện thoại). */
+    private fun pasteClip(text: String) {
+        val field = clipField()
+        clipEntities = clipEntities.filter { it.insertion(field) != text }
+        pasteText(text)
     }
 
     private fun openEditPanel() {
@@ -625,7 +668,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         suggestionSpace = null
         // Có app restartInput sau mỗi lần chèn: cùng ô thì giữ, separateFromPick vẫn đối chiếu văn bản thật
         if (!restarting) unspacedPick = null
-        if (!restarting) caps.reset()
+        if (!restarting) { caps.reset(); clipsHidden = false }
         engine.reset()
         history.clear()
         emojiSearch = false
@@ -760,6 +803,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
     private fun updateComposing() {
         if (emojiSearch) { updateBar(); return }
         val ic = currentInputConnection ?: return
+        if (!engine.isEmpty) clipsHidden = true
         if (engine.isEmpty) sink.clearComposing(ic) else sink.setComposing(ic, engine.text(), engine.isSuspicious())
         updateBar()
     }
@@ -811,7 +855,10 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
             offerMore(glideSuggestions.map { word -> SuggestionPanel.Choice(word) { pickGlide(word) } }, 6)
             return
         }
-        if ((hasSelection() || cursorMode) && engine.isEmpty) {
+        val clips = if (engine.isEmpty && !hasSelection() && !cursorMode) clipOffers() else emptyList()
+        if (clips.isNotEmpty()) {
+            candidateBar.showClips(clips, ::pasteClip)
+        } else if ((hasSelection() || cursorMode) && engine.isEmpty) {
             val sel = hasSelection()
             candidateBar.showEditBar(
                 listOf(
@@ -1015,6 +1062,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         if (emojiSearch) stopEmojiSearch()
         if (extra.isNotEmpty()) unspacedPick = null
         val ic = currentInputConnection ?: return
+        if (extra.isNotEmpty()) clipsHidden = true
         val typed = engine.text()
         val keys = engine.rawText()
         // Như UniKey: gõ tắt trước, không khớp mới khôi phục phím cho từ có dấu mà sai chính tả ("ủe" → user)
@@ -1545,5 +1593,8 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
 
         /** Giữ tối thiểu (ms) trước khi phím nhấc lên để kéo đổi chỗ. */
         private const val DRAG_HOLD_MS = 800L
+
+        /** Gợi ý dán email, số trong chừng này (ms) sau khi chép. */
+        private const val CLIP_OFFER_MS = 5 * 60_000L
     }
 }
