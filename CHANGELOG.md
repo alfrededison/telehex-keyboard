@@ -2,6 +2,9 @@
 
 ## 0.8.8 — unreleased
 
+- Chọn gợi ý ở chỗ sau con trỏ đã có khoảng trắng, xuống dòng hay dấu câu rồi gõ tiếp thì chữ mới được tách ra, không dính vào từ vừa chọn ("hel| world" chọn "help" rồi gõ "me" ra "help me world", trước đây "helpme world"; tiếng Việt từng ra "khoongcos"). Cả EN và VI, Android và iOS. Dấu câu vẫn đứng sát; ⌫ hay dời con trỏ rồi gõ thì vẫn là sửa từ đó.
+- Android: chạm ô đầu trên thanh gợi ý (đúng chữ đang gõ, như "hello" khi đang ở VI) chốt chữ đó kèm khoảng trắng; trước đây chạm không có tác dụng.
+
 ## 0.8.7 — 2026-12-11
 
 - Nút ⚙ (Cài đặt) rời lưới phím lên góc trái thanh gợi ý, cạnh nút clipboard riêng (mở bảng sửa văn bản và clipboard history), để khỏi bấm nhầm khi gõ. Cả Android và iOS.
