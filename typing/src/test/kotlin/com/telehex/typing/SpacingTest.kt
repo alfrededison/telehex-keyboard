@@ -23,6 +23,12 @@ class SpacingTest {
     }
 
     @Test
+    fun typingAfterAnUnspacedPickIsSeparatedExceptForPunctuation() {
+        for (t in listOf("a", "5", "(", "\"", "@")) assertTrue(t, Spacing.spaceBeforeTyping(t))
+        for (t in listOf("", " ", "\n", ",", ".", "!", "…", ")")) assertFalse(t, Spacing.spaceBeforeTyping(t))
+    }
+
+    @Test
     fun englishGlideSpacesAfterWordsButNotAfterOpeners() {
         assertTrue(Spacing.spaceBeforeGlide('o'))
         assertTrue(Spacing.spaceBeforeGlide(','))
