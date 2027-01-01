@@ -22,6 +22,7 @@ class ClipEntitiesTest {
     fun readsPhoneNumbersAsWritten() {
         for (phone in listOf("0912345678", "0912 345 678", "0912.345.678", "09-1234-5678", "0912 - 345 - 678", "+84912345678",
             "+84 912 345 678", "+84 912345678", "(028) 3823 4567", "028 38234567", "+1 (415) 555-2671", "1900 1234", "1800 599 920",
+            "84 912 345 678", "84 28 3823 4567",
             "0912\u00A0345\u00A0678")) {
             check("Gọi $phone nhé", phone)
             check(phone, phone)
@@ -53,12 +54,39 @@ class ClipEntitiesTest {
         check("Chuyển 1.500.000đ", "1.500.000")
         check("Chuyển 1500000VND", "1500000")
         check("$1,500,000", "1,500,000")
+        check("Chuyển 500000d", "500000")
+        check("STK 1234 5678", "1234 5678")
+        check("giá 1000-3000", "1000", "3000")
+        check("2025 2026", *emptyArray())
+    }
+
+    @Test
+    fun keepsSpacedAmountsWhole() {
+        check("Chuyển 1 500 000đ", "1 500 000")
+        check("12 500 000 VND", "12 500 000")
+        assertEquals(listOf("1500000"), found("Chuyển 1 500 000đ", ClipField.NUMBER))
+    }
+
+    @Test
+    fun readsThousandsWrittenWithK() {
+        check("Áo 500k, quần 1.200K", "500k", "1.200K")
+        assertEquals(listOf("500000", "1200000"), found("Áo 500k, quần 1.200K", ClipField.NUMBER))
+        check("0912345678 500k", "0912345678", "500k")
+        check("100-500k", "500k")
+        for (text in listOf("4k", "10kg", "1.5k", "12.50k", "050k")) check(text, *emptyArray())
+    }
+
+    @Test
+    fun doesNotCutEmailsAtAccentedLetters() {
+        check("nguyễn@gmail.com", *emptyArray())
+        check("nguye\u0302\u0303@gmail.com nguye\u0302\u0303n@gmail.com", *emptyArray())
+        check("Gửi:n@gmail.com", "n@gmail.com")
     }
 
     @Test
     fun ignoresDatesDecimalsLinksAndCodes() {
         for (text in listOf("15/01/2026 12:30", "2026-01-15", "01.02.2026", "tháng 5/2026", "năm 2026", "1234.56", "1,234.56", "3.14159265",
-            "192.168.1.1", "https://x.com/orders/123456?e=99999", "www.x.com/123456", "ABC123456", "123456ABC", "id_123456", "10000k", "12 cái", "")) {
+            "192.168.1.1", "https://x.com/orders/123456?e=99999", "www.x.com/123456", "ABC123456", "123456ABC", "id_123456", "12 cái", "")) {
             check(text, *emptyArray())
         }
         check("9:05 912345678", "912345678")
@@ -77,6 +105,8 @@ class ClipEntitiesTest {
     fun dropsDuplicatesAndLimitsTheList() {
         check("A@b.com a@b.com 0912345678 0912 345 678", "A@b.com", "0912345678")
         assertEquals(ClipEntities.MAX_ENTITIES, found((10000..10020).joinToString("\n")).size)
+        // Giới hạn tính theo ô: sáu số đứng trước không che mất email
+        assertEquals(listOf("a@b.com"), found((10000..10020).joinToString("\n") + "\na@b.com", ClipField.EMAIL))
     }
 
     @Test

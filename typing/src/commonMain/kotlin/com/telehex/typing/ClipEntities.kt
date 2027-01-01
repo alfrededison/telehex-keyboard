@@ -13,7 +13,8 @@ class ClipEntity(val text: String, val isEmail: Boolean) {
         ClipField.NUMBER -> if (isEmail) null else digits
     }
 
-    private val digits: String get() = text.filter { it in '0'..'9' }
+    /** Chỉ chữ số; "500k" là 500000. */
+    private val digits: String get() = text.filter { it in '0'..'9' } + if (!isEmail && text.endsWith('k', ignoreCase = true)) "000" else ""
 }
 
 /**
@@ -41,24 +42,26 @@ object ClipEntities {
     private val SPACES = setOf(" ", "\u00A0")
     private val DASHES = setOf("-", "\u2011", "\u2013")
     private val PHONE_GAPS = SPACES + DASHES + setOf(".", " - ", " \u2013 ", ")", ") ", ")-", "(", " (")
-    private val CURRENCY = setOf("đ", "vnd", "vnđ")
+    private val CURRENCY = setOf("đ", "d", "vnd", "vnđ")
+    private const val THOUSAND = "k"
 
     /** Số dài nhất ghép từ chừng này nhóm chữ số ("+84 9 12 34 56 78"). */
     private const val MAX_GROUPS = 8
 
-    /** Các mục theo thứ tự xuất hiện, không trùng, tối đa [MAX_ENTITIES]. */
+    /** Các mục theo thứ tự xuất hiện, không trùng. */
     fun find(text: String): List<ClipEntity> {
         if (text.length > MAX_TEXT) return emptyList()
-        val emails = EMAIL.findAll(text).map { it.range.first to ClipEntity(it.value, isEmail = true) }.toList()
+        // "nguyễn@gmail.com": phần khớp "n@gmail.com" là địa chỉ khác, bỏ hẳn
+        val emails = EMAIL.findAll(text).filter { !endsWord(text.getOrNull(it.range.first - 1)) }.map { it.range.first to ClipEntity(it.value, isEmail = true) }.toList()
         var rest = blank(text, EMAIL)
         for (ignored in IGNORED) rest = blank(rest, ignored)
         return (emails + numbers(rest)).sortedBy { it.first }.map { it.second }
             .distinctBy { it.insertion(ClipField.PHONE) ?: it.text.lowercase() }
-            .take(MAX_ENTITIES)
     }
 
-    /** Chữ để hiện trên thanh gợi ý (và chèn khi chạm) cho ô loại [field]. */
-    fun offers(entities: List<ClipEntity>, field: ClipField): List<String> = entities.mapNotNull { it.insertion(field) }
+    /** Chữ để hiện trên thanh gợi ý (và chèn khi chạm) cho ô loại [field], tối đa [MAX_ENTITIES] mục hợp với ô đó. */
+    fun offers(entities: List<ClipEntity>, field: ClipField): List<String> =
+        entities.mapNotNull { it.insertion(field) }.take(MAX_ENTITIES)
 
     /** Thay phần khớp bằng ký tự không thuộc số nào, giữ nguyên vị trí các phần còn lại. */
     private fun blank(text: String, regex: Regex): String = regex.replace(text) { "\u0000".repeat(it.value.length) }
@@ -88,9 +91,16 @@ object ClipEntities {
         if (gaps.any { ')' in it } && text.getOrNull(start - 1) == '(') start--
         val value = text.substring(start, end)
         if (value.count { it == '(' } != value.count { it == ')' }) return null
-        if (partOfCode(text.getOrNull(start - 1)) || !endsCleanly(text, end)) return null
+        // Chữ dính ngay sau số phải là đơn vị tiền ("500.000đ", "500k"), không thì số thuộc một mã ("1234ABC")
+        val suffix = wordAt(text, end)
+        if (partOfCode(text.getOrNull(start - 1)) || (suffix.isNotEmpty() && suffix != THOUSAND && suffix !in CURRENCY)) return null
 
         val groups = ranges.map { text.substring(it) }
+        if (suffix == THOUSAND) {
+            val amount = !plus && !joinsDecimal(text, start - 1) && gaps.none { it in SPACES } &&
+                (isThousands(groups, gaps) || (groups.size == 1 && groups[0].length in 2..6 && groups[0][0] != '0'))
+            return if (amount) start to ClipEntity(text.substring(start, end + 1), isEmail = false) else null
+        }
         val phone = isPhone(groups, gaps, plus)
         // "1234" trong "1234.56" hay "192.168.1.1234" chỉ là một phần của số khác; "0912345678,0987654321" là hai số
         if (!phone && (joinsDecimal(text, start - 1) || joinsDecimal(text, end))) return null
@@ -100,20 +110,19 @@ object ClipEntities {
 
     private fun partOfCode(c: Char?): Boolean = c != null && (c.isLetterOrDigit() || c == '_')
 
-    /** Ngay sau số không còn chữ dính vào ("10000k", "1234ABC"), trừ đơn vị tiền ("500.000đ"). */
-    private fun endsCleanly(text: String, end: Int): Boolean {
-        if (!partOfCode(text.getOrNull(end))) return true
-        // Đơn vị dài nhất 3 chữ: đọc 4 là đủ biết từ này có phải đơn vị tiền không
-        val suffix = text.substring(end, minOf(text.length, end + 4)).takeWhile { partOfCode(it) }
-        return suffix.lowercase() in CURRENCY
-    }
+    /** Chữ cái, chữ số hoặc dấu kết hợp (văn bản NFD). */
+    private fun endsWord(c: Char?): Boolean = c != null && (c.isLetterOrDigit() || c.category == CharCategory.NON_SPACING_MARK)
+
+    /** Chữ thường của từ bắt đầu ở [at]; đơn vị tiền dài nhất 3 chữ nên đọc 4 là đủ phân biệt. */
+    private fun wordAt(text: String, at: Int): String =
+        text.substring(at, minOf(text.length, at + 4)).takeWhile { partOfCode(it) }.lowercase()
 
     private fun joinsDecimal(text: String, at: Int): Boolean {
         val c = text.getOrNull(at)
         return (c == '.' || c == ',') && text.getOrNull(at - 1)?.isDigit() == true && text.getOrNull(at + 1)?.isDigit() == true
     }
 
-    /** Số điện thoại (0…, +84…, 1900/1800…) hay số căn cước viết tách nhóm. */
+    /** Số điện thoại (0…, +84…, 84 …, 1900/1800…) hay số căn cước viết tách nhóm. */
     private fun isPhone(groups: List<String>, gaps: List<String>, plus: Boolean): Boolean {
         if (gaps.any { it !in PHONE_GAPS }) return false
         // Nhóm 10 chữ số trở lên đã là số trọn vẹn, không ghép thêm số đứng cạnh
@@ -123,6 +132,7 @@ object ClipEntities {
         return when {
             plus -> n in 9..15
             first[0] == '0' -> (n in 9..11 && !first.startsWith("00")) || (n == 12 && groups.all { it.length >= 3 })
+            first == "84" -> n in 11..12
             first.startsWith("1900") || first.startsWith("1800") -> n == 8 || n == 10
             else -> false
         }
@@ -131,19 +141,22 @@ object ClipEntities {
     /** Dãy số liền: OTP, số tài khoản, mã đơn… 4 chữ số giống năm thì bỏ. */
     private fun isPlain(groups: List<String>): Boolean {
         val g = groups.singleOrNull() ?: return false
-        return g.length in 4..19 && !(g.length == 4 && (g.startsWith("19") || g.startsWith("20")))
+        return g.length in 4..19 && !isYear(g)
     }
 
-    /** "1.500.000" hay "1,500,000". */
+    private fun isYear(group: String): Boolean = group.length == 4 && (group.startsWith("19") || group.startsWith("20"))
+
+    /** "1.500.000", "1,500,000" hay "1 500 000" (dấu cách thì từ ba nhóm: "2 500" có thể là hai số). */
     private fun isThousands(groups: List<String>, gaps: List<String>): Boolean =
-        gaps.isNotEmpty() && gaps.distinct().singleOrNull().let { it == "." || it == "," } &&
+        gaps.isNotEmpty() && gaps.distinct().singleOrNull().let { it == "." || it == "," || (it in SPACES && groups.size >= 3) } &&
             groups.first().length <= 3 && groups.first()[0] != '0' && groups.drop(1).all { it.length == 3 }
 
-    /** Số thẻ/tài khoản chia nhóm ("9704 1234 5678 9012") hay OTP "123 456". */
+    /** Số thẻ/tài khoản chia nhóm ("9704 1234 5678 9012", "1234 5678") hay OTP "123 456". */
     private fun isGrouped(groups: List<String>, gaps: List<String>): Boolean {
         val gap = gaps.distinct().singleOrNull() ?: return false
         if (gap !in SPACES && gap !in DASHES) return false
-        if (groups.size == 2) return groups.all { it.length == 3 }
+        // "1000-2000" là khoảng giá, "2025 2026" là hai năm
+        if (groups.size == 2) return groups.all { it.length == 3 } || (gap in SPACES && groups.all { it.length == 4 && !isYear(it) })
         return groups.first()[0] != '0' && groups.sumOf { it.length } <= 19 &&
             groups.dropLast(1).all { it.length in 3..4 } && groups.last().length in 2..4
     }
