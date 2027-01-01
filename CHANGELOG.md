@@ -3,6 +3,8 @@
 ## 0.8.8 — unreleased
 
 - Chép một đoạn văn bản có email hay số (điện thoại, OTP, số tài khoản, số tiền) thì thanh gợi ý hiện riêng từng mục để chạm là dán, như Gboard. Ô email chỉ hiện email; ô số và ô điện thoại chỉ hiện số, bỏ dấu ngăn cách. Ẩn khi bắt đầu gõ, hết hạn sau 5 phút, bỏ qua ô mật khẩu và nội dung nhạy cảm; tắt được trong Cài đặt › Emoji và clipboard. Hiện chỉ có trên Android.
+- Chọn gợi ý ở chỗ sau con trỏ đã có khoảng trắng, xuống dòng hay dấu câu rồi gõ tiếp thì chữ mới được tách ra, không dính vào từ vừa chọn ("hel| world" chọn "help" rồi gõ "me" ra "help me world", trước đây "helpme world"; tiếng Việt từng ra "khoongcos"). Cả EN và VI, Android và iOS. Dấu câu vẫn đứng sát; ⌫ hay dời con trỏ rồi gõ thì vẫn là sửa từ đó.
+- Android: chạm ô đầu trên thanh gợi ý (đúng chữ đang gõ, như "hello" khi đang ở VI) chốt chữ đó kèm khoảng trắng; trước đây chạm không có tác dụng.
 
 ## 0.8.7 — 2026-12-11
 

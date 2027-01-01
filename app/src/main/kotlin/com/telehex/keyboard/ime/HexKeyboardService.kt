@@ -185,6 +185,13 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
      * sau đó (phím kế tiếp) xoá khoảng trắng này: chọn "không" rồi gõ "," ra "không,".
      */
     private var suggestionSpace: String? = null
+    /** Văn bản quanh con trỏ: nhận ra con trỏ còn ở đúng chỗ cũ, kể cả khi chỗ khác cũng kết thúc bằng cùng chữ. */
+    private data class CursorContext(val before: String, val after: String)
+    /**
+     * Chỗ vừa chèn một gợi ý mà không kèm khoảng trắng, vì sau con trỏ đã có khoảng trắng hay dấu câu. Chữ gõ tiếp
+     * ngay sau gợi ý đó được tách ra ([separateFromPick]): "hel| world" chọn "help" rồi gõ "me" ra "help me world".
+     */
+    private var unspacedPick: CursorContext? = null
     private var numberSigned = true
     private var numberDecimal = true
     private var autoDial = false
@@ -373,6 +380,8 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
 
     private fun insertEmoji(emoji: String) {
         val e = preferredEmoji(emoji)
+        if (emojiSearch) stopEmojiSearch() // chữ đang tìm không nằm trong ô nhập
+        separateFromPick(e)
         commitSyllable(e)
         prefs.recentEmoji = listOf(emoji) + prefs.recentEmoji.filter { it != emoji }
         emojiPanel?.recent = prefs.recentEmoji
@@ -657,6 +666,8 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         closeMoreSuggestions()
         clearGlide()
         suggestionSpace = null
+        // Có app restartInput sau mỗi lần chèn: cùng ô thì giữ, separateFromPick vẫn đối chiếu văn bản thật
+        if (!restarting) unspacedPick = null
         if (!restarting) { caps.reset(); clipsHidden = false }
         engine.reset()
         history.clear()
@@ -736,6 +747,8 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         if (oldSelStart != newSelStart || oldSelEnd != newSelEnd) clearGlide()
         candStart = candidatesStart; candEnd = candidatesEnd
         selStart = newSelStart; selEnd = newSelEnd
+        // Con trỏ rời khỏi gợi ý vừa chọn: quay lại sau đó là để sửa từ ấy, đừng tách
+        if (unspacedPick != null && !atUnspacedPick()) unspacedPick = null
         if (!engine.isEmpty) {
             val ic = currentInputConnection
             // Update có thể là của lần commit trước đến trễ (candidatesStart = -1 dù ta đã gửi composing mới),
@@ -759,6 +772,30 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         if (selStart != selEnd) return false
         val before = ic.getTextBeforeCursor(composing.length, 0) ?: return false
         return before.toString() == composing
+    }
+
+    /** [text] vừa chèn từ một gợi ý; [spaced]: kết thúc bằng khoảng trắng tự thêm. */
+    private fun rememberPick(text: String, spaced: Boolean) {
+        suggestionSpace = text.takeIf { spaced }
+        unspacedPick = if (spaced) null else cursorContext()
+    }
+
+    private fun cursorContext(): CursorContext? {
+        val ic = currentInputConnection ?: return null
+        return CursorContext(ic.getTextBeforeCursor(160, 0)?.toString() ?: return null, ic.getTextAfterCursor(64, 0)?.toString() ?: return null)
+    }
+
+    private fun atUnspacedPick(): Boolean = !hasSelection() && unspacedPick != null && cursorContext() == unspacedPick
+
+    /** Sắp chèn [typed] ngay sau gợi ý chưa có khoảng trắng ([unspacedPick]): thêm khoảng trắng trước nó. */
+    private fun separateFromPick(typed: String) {
+        if (unspacedPick == null || emojiSearch) return
+        val separate = engine.isEmpty && Spacing.spaceBeforeTyping(typed) && atUnspacedPick()
+        unspacedPick = null
+        if (!separate) return
+        val ic = currentInputConnection ?: return
+        sink.commit(ic, " ")
+        history.record(EditHistory.Op.Insert(" "))
     }
 
     // ---- Soạn thảo ----
@@ -801,14 +838,15 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
                     val text = lead + word + if (spaced) " " else ""
                     clearOneShotCaps()
                     commitSyllable(text)
-                    suggestionSpace = text.takeIf { spaced }
+                    rememberPick(text, spaced)
                 } else if (!engine.isEmpty) {
                     replaceComposing(word)
                 } else {
+                    separateFromPick(word)
                     val inserted = word + pickSpace()
                     commitSyllable(inserted)
                     pushContext(word, auto)
-                    suggestionSpace = inserted.takeIf { it != word }
+                    rememberPick(inserted, inserted != word)
                     clearOneShotCaps()
                     updateBar()
                 }
@@ -838,7 +876,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
             // Âm tiết chưa hợp lệ: giữ đúng chữ đang gõ ở ô đầu, kèm gợi ý sửa (biến thể dấu lúc này vô nghĩa).
             val typed = engine.text()
             val fixes = Suggestions.forInvalidSyllable(syllableCorrections(typed))
-            candidateBar.showSuggestions(typed, fixes.take(5)) { replaceComposing(it) }
+            candidateBar.showSuggestions(typed, fixes.take(5), onTyped = { replaceComposing(typed) }) { replaceComposing(it) }
             offerMore(fixes.map { word -> SuggestionPanel.Choice(word) { replaceComposing(word) } }, 5)
         } else if (!engine.isEmpty) {
             val typed = engine.text()
@@ -863,7 +901,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
                     val auto = (capsLockActive() || capsSentenceStart()) && !predictions.predictor.personal.usuallyCapitalized(pick)
                     val inserted = pick + pickSpace()
                     commitSyllable(inserted); pushContext(pick, auto)
-                    suggestionSpace = inserted.takeIf { it != pick }
+                    rememberPick(inserted, inserted != pick)
                     clearOneShotCaps()
                 }
                 candidateBar.showPredictions(next.take(3), emoji, onPick = pickNext, onPickEmoji = { insertEmoji(it) }, onForget = { forget(it) })
@@ -908,7 +946,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
             connection.endBatchEdit()
             history.record(EditHistory.Op.Delete(token.head + token.tail))
             history.record(EditHistory.Op.Insert(inserted))
-            suggestionSpace = inserted.takeIf { spaced }
+            rememberPick(inserted, spaced)
             clearOneShotCaps()
             updateBar()
         }
@@ -949,7 +987,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         engine.reset()
         sink.commit(ic, inserted)
         history.record(EditHistory.Op.Insert(inserted))
-        suggestionSpace = inserted.takeIf { it != text }
+        rememberPick(inserted, inserted != text)
         clearOneShotCaps() // chọn gợi ý cũng là đã gõ chữ kế tiếp: bỏ ⇧ một lần, như iOS
         pushContext(text, auto) // học cả từ gợi ý người dùng đã chọn
         updateBar()
@@ -964,7 +1002,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         resumedWord = null
         sink.commit(ic, inserted)
         history.record(EditHistory.Op.Insert(inserted))
-        suggestionSpace = inserted.takeIf { it != e }
+        rememberPick(inserted, inserted != e)
         clearOneShotCaps()
         prefs.recentEmoji = listOf(emoji) + prefs.recentEmoji.filter { it != emoji }
         emojiPanel?.recent = prefs.recentEmoji
@@ -1007,11 +1045,11 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
             c.commitText(inserted, 1)
             c.endBatchEdit()
             history.record(EditHistory.Op.Delete(word)); history.record(EditHistory.Op.Insert(inserted))
-            suggestionSpace = inserted.takeIf { spaced }
+            rememberPick(inserted, spaced)
             clearOneShotCaps()
             updateBar()
         }
-        candidateBar.showSuggestions(word, fixes.take(4), onPick = pickFix)
+        candidateBar.showSuggestions(word, fixes.take(4), onTyped = { pickFix(word) }, onPick = pickFix)
         offerMore(fixes.map { fix -> SuggestionPanel.Choice(fix) { pickFix(fix) } }, 4)
     }
 
@@ -1022,6 +1060,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
             return
         }
         if (emojiSearch) stopEmojiSearch()
+        if (extra.isNotEmpty()) unspacedPick = null
         val ic = currentInputConnection ?: return
         if (extra.isNotEmpty()) clipsHidden = true
         val typed = engine.text()
@@ -1072,6 +1111,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
      */
     private fun typeLetter(ch: Char, swipedUp: Boolean) {
         if (engine.isEmpty) resumedWord = null
+        separateFromPick(ch.toString())
         val resumed = resumeWordBeforeCursor()
         val auto = upperNext()
         val upper = auto != swipedUp
@@ -1231,6 +1271,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
 
     private fun deleteBackward() {
         if (glideSuggestions.isNotEmpty()) { clearGlide(); updateBar(); return }
+        if (!emojiSearch) unspacedPick = null // xoá rồi gõ tiếp là sửa từ vừa chọn
         val ic = currentInputConnection ?: return
         if (engine.backspace()) { updateComposing(); return }
         if (emojiSearch) { cancelEmojiSearch(); return } // ô tìm đã trống: đừng xoá chữ trong ô nhập
@@ -1471,7 +1512,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
             KeyCode.isPunct(code) || (KeyCode.isDigit(code) && mode == Mode.ABC) ->
                 if (gesture != Gesture.SWIPE_DOWN || mode != Mode.ABC) insertChar(code, autoSpace)
                 else if (key.hint.isNotEmpty()) insertChar(key.hint, autoSpace)
-            mode == Mode.DIAL -> commitSyllable(if (gesture == Gesture.SWIPE_DOWN && key.hint.isNotEmpty()) key.hint else code)
+            mode == Mode.DIAL -> insertChar(if (gesture == Gesture.SWIPE_DOWN && key.hint.isNotEmpty()) key.hint else code, null)
             key.isLetter && mode == Mode.ABC -> when (gesture) {
                 Gesture.SWIPE_DOWN -> if (key.hint.isNotEmpty()) insertChar(key.hint, autoSpace) // hint rỗng: không chèn gì
                 Gesture.SWIPE_UP -> typeLetter(code[0], true)
@@ -1526,6 +1567,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
      * nếu văn bản trước con trỏ vẫn đúng là gợi ý đó (con trỏ chưa bị dời đi).
      */
     private fun insertChar(text: String, autoSpace: String?) {
+        if (emojiSearch && text.isNotBlank()) stopEmojiSearch() // số, dấu câu vào ô nhập: thoát tìm trước để còn tách khỏi gợi ý
         val ic = currentInputConnection
         if (autoSpace != null && ic != null && engine.isEmpty && !hasSelection() &&
             Spacing.removesAutoSpace(text) &&
@@ -1533,6 +1575,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
             ic.deleteSurroundingText(1, 0)
             history.trimLastInsert(1)
         }
+        separateFromPick(text)
         commitSyllable(text)
     }
 
