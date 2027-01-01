@@ -8,6 +8,8 @@ struct KeyboardBackup: Codable {
 
 final class KeyboardDataStore {
     let root: URL
+    /// Số điện thoại và email đã nhớ; chỉ bàn phím giữ, như từ đã học.
+    static let contactsFile = "contacts.tsv"
     private let io = DispatchQueue(label: "com.telehex.keyboard.storage")
     private var generation = 0
     private var pendingPersonal: String?
@@ -40,12 +42,13 @@ final class KeyboardDataStore {
     }
     func clearPersonal() { io.sync { generation += 1; pendingPersonal = nil; try? FileManager.default.removeItem(at: root.appendingPathComponent("personal.txt")) } }
     /// Bản sao lưu JSON: cấu hình, gói ngôn ngữ (`packs`: tên tệp → dữ liệu; nil thì lấy trong kho này, rỗng thì không kèm)
-    /// và, khi `personal`, từ đã học.
+    /// và, khi `personal`, từ đã học cùng số điện thoại, email đã nhớ.
     func backup(configuration: KeyboardConfiguration, packs: [String: Data]? = nil, personal: Bool = true, limit: Int = keyboardBackupLimit) throws -> URL {
         var files: [String: Data] = io.sync {
             var result: [String: Data] = [:]
             if personal {
                 if let data = try? Data(contentsOf: root.appendingPathComponent("personal.txt")) { result["personal.txt"] = data }
+                if let data = try? Data(contentsOf: root.appendingPathComponent(Self.contactsFile)) { result[Self.contactsFile] = data }
                 if let pendingPersonal { result["personal.txt"] = Data(pendingPersonal.utf8) }
             }
             return result
@@ -66,7 +69,7 @@ final class KeyboardDataStore {
         // Bản sao lưu cũ có lịch sử clipboard: chức năng đã bỏ nên không khôi phục mục đó.
         backup.files.removeValue(forKey: "clipboard.json")
         backup.configuration.normalize()
-        let limits = ["personal.txt": 2_000_000, "vi.ngram": packLimit, "en.ngram": packLimit]
+        let limits = ["personal.txt": 2_000_000, contactsFile: 100_000, "vi.ngram": packLimit, "en.ngram": packLimit]
         guard backup.format == "telehex-ios-1", backup.configuration.valid(), backup.files.allSatisfy({ name, data in
             limits[name].map { data.count <= $0 } == true
         }) else { throw CocoaError(.fileReadCorruptFile) }

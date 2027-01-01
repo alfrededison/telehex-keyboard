@@ -157,7 +157,7 @@ extension HexKeyboardView {
             row("Sao lưu đầy đủ…",id: "export-backup",style: .action) { $0.onCommand?("export-backup") }
             row("Khôi phục từ tệp…",id: "import-backup",style: .action) { $0.onCommand?("import-backup") }
             row("Xoá dữ liệu đã học…",id: "clear-personal",style: .destructive) { $0.show("confirm-clear") }
-            note("Bản sao lưu đầy đủ gồm cả từ đã học. Giao diện, cử chỉ, gõ tắt, gói ngôn ngữ và chỉnh phím nằm trong app TeleHex.")
+            note("Bản sao lưu đầy đủ gồm cả từ đã học, số điện thoại và email đã nhớ. Giao diện, cử chỉ, gõ tắt, gói ngôn ngữ và chỉnh phím nằm trong app TeleHex.")
         case "confirm-clear":
             note("Chỉ xoá từ tiếng Việt đã học. Các gói VI/EN và profile được giữ lại.")
             section()

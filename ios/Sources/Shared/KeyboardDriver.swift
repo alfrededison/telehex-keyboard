@@ -11,6 +11,7 @@ final class KeyboardDriver {
         let service = KeyboardFiles(store: store,preferences: preferences)
         service.onReload = { [weak self] configurationChanged in
             guard let self else { return }
+            self.loadContacts() // khôi phục bản sao lưu thay cả tệp đã nhớ
             if configurationChanged { self.applyConfiguration() }
             self.reloadVocabulary()
         }
@@ -45,6 +46,8 @@ final class KeyboardDriver {
         self.preferences = preferences; self.store = store; self.document = document; self.traits = traits
         self.loadVocabulary = loadVocabulary
         session.configure(preferences)
+        loadContacts()
+        session.onContactsChanged = { [weak self] in self?.saveContacts() }
         session.onPersonalChanged = { [weak self] text in self?.store.schedulePersonal(text) }
         session.capitalizesWord = { [weak self] before in
             guard let self else { return false }
@@ -138,10 +141,30 @@ final class KeyboardDriver {
         if fullAccess() { SharedSettings.reportKeyboardProfiles(preferences.configuration, in: shared) }
         if clipboardEnabled { clipboard.prune() }
     }
+    private func loadContacts() {
+        session.contacts = ContactMemory(saved: store.read(KeyboardDataStore.contactsFile).flatMap { String(data: $0, encoding: .utf8) } ?? "")
+    }
+    private func saveContacts() {
+        guard let contacts = session.contacts else { return }
+        try? store.save(Data(contacts.serialize().utf8), name: KeyboardDataStore.contactsFile)
+    }
+    /// Loại ô nhập đối với việc nhớ số điện thoại và email. Thanh địa chỉ/tìm kiếm của trình duyệt và ô chỉ nhận chữ Latinh (tên đăng nhập,
+    /// mã) thì không nhớ. iOS tự thay bằng bàn phím hệ thống ở ô số điện thoại, nên `.phone` chỉ gặp ở bàn phím nhúng trong app.
+    static func contactField(_ type: UIKeyboardType) -> ContactField {
+        switch type {
+        case .emailAddress: return .email
+        case .phonePad, .namePhonePad: return .phone
+        case .numberPad, .asciiCapableNumberPad: return .number
+        case .URL, .webSearch, .asciiCapable, .decimalPad: return .none
+        default: return .text
+        }
+    }
     private func applyConfiguration() {
         if fullAccess() { SharedSettings.reportKeyboardProfiles(preferences.configuration, in: SharedSettings.store) }
         // Tắt lịch sử clipboard là xoá hết những gì đã lưu.
         if !preferences.configuration.clipboardHistory && !clipboard.items.isEmpty { clipboard.clearAll() }
+        // Tắt nhớ số điện thoại và email cũng vậy.
+        if !preferences.configuration.contacts, session.contacts?.isEmpty == false { session.contacts?.clear(); store.remove(KeyboardDataStore.contactsFile) }
         session.configure(preferences)
         update()
         view.superview?.setNeedsLayout()
@@ -192,6 +215,7 @@ final class KeyboardDriver {
     func update() {
         let document = document(), (type,capitalization) = traits()
         if document.documentID != currentDocument {
+            session.finishContact()
             currentDocument = document.documentID; session.reset(); caps.reset()
             session.englishMode = preferredEnglish || [.emailAddress,.URL,.asciiCapable].contains(type)
             // Như Android: ô số nguyên không có `-` và `.`, ô số thập phân không có `-`; ô điện thoại có cả hai
@@ -201,6 +225,7 @@ final class KeyboardDriver {
         }
         let restricted = [.emailAddress,.URL,.numberPad,.phonePad,.decimalPad,.asciiCapable,.asciiCapableNumberPad].contains(type)
         session.learningAllowed = !restricted
+        session.contactField = Self.contactField(type)
         session.suggestionsEnabled = preferences.suggestions && !restricted
         automaticCapital = Self.capitalizes(capitalization, before: document.beforeInput ?? "", enabled: preferences.configuration.autoCapitalization)
         view.capsLocked = capsLock

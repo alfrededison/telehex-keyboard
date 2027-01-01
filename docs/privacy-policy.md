@@ -14,6 +14,7 @@ Là một bàn phím, TeleHex nhận các phím bạn gõ để chuyển Telex t
 
 - **Cài đặt**: bố cục phím, profile, ký tự vuốt xuống, gõ tắt, giao diện và các tuỳ chọn khác.
 - **Từ đã học**: âm tiết và từ bạn hay dùng, để gợi ý tốt hơn. Không học từ khi bật Chế độ ẩn danh. Trên Android cũng không học ở ô mật khẩu và ở ô mà ứng dụng yêu cầu không cá nhân hoá; trên iOS không học ở ô email, địa chỉ web, số và ô chỉ nhận chữ Latinh (iOS không cho bàn phím bên thứ ba gõ vào ô mật khẩu). Bạn có thể xoá dữ liệu đã học trong Cài đặt.
+- **Số điện thoại và email hay nhập**: tối đa 200 số điện thoại và địa chỉ email bạn tự gõ, kèm số lần gõ và lần gõ gần nhất, để gợi ý khi bạn gõ lại. Có thể gồm số và email của người khác mà bạn đã gõ. Không nhớ khi dán, khi bật Chế độ ẩn danh, ở ô địa chỉ web và (Android) ở ô mật khẩu, ô yêu cầu không cá nhân hoá và ô văn bản yêu cầu không gợi ý (ô email vẫn được nhớ dù yêu cầu không gợi ý). Giữ một gợi ý để quên mục đó; tắt tuỳ chọn này trong Cài đặt sẽ xoá hết.
 - **Độ lệch chạm đã học**: vị trí bạn hay chạm trên từng phím, để nhận phím chính xác hơn.
 - **Clipboard history** (nếu bật): tối đa 30 mục thường; mục ghim giữ đến khi bạn xoá.
   - Android: mục thường bị xoá sau 1 giờ. Nội dung bạn sao chép ở bất kỳ ứng dụng nào trong lúc TeleHex là bàn phím đang dùng, kể cả khi bàn phím đang ẩn. Bỏ qua khi ô vừa nhập gần nhất là ô mật khẩu và khi Android đánh dấu nội dung là nhạy cảm.
@@ -25,8 +26,8 @@ Gỡ ứng dụng hoặc xoá dữ liệu ứng dụng sẽ xoá toàn bộ nh�
 
 ## Sao lưu
 
-- **Sao lưu thủ công**: khi bạn chọn Sao lưu, TeleHex ghi một file vào nơi **bạn chọn**. Bạn quyết định file đó đi đâu. Trên Android là file zip (cài đặt, từ đã học, các mục clipboard đã ghim). Trên iOS là file JSON: sao lưu trong ứng dụng gồm cài đặt, profile, gõ tắt và gói ngôn ngữ; sao lưu từ ⚙ trên bàn phím có thêm từ đã học. Bản sao lưu iOS không chứa clipboard history.
-- **Sao lưu của Android**: nếu bạn bật sao lưu thiết bị, Android có thể tự sao lưu dữ liệu ứng dụng (trừ clipboard history) vào tài khoản Google của bạn, theo [chính sách của Google](https://policies.google.com/privacy). TeleHex không đọc được bản sao lưu này. Bạn có thể tắt trong Cài đặt Android › Hệ thống › Sao lưu.
+- **Sao lưu thủ công**: khi bạn chọn Sao lưu, TeleHex ghi một file vào nơi **bạn chọn**. Bạn quyết định file đó đi đâu. Trên Android là file zip (cài đặt, từ đã học, số điện thoại và email đã nhớ, các mục clipboard đã ghim). Trên iOS là file JSON: sao lưu trong ứng dụng gồm cài đặt, profile, gõ tắt và gói ngôn ngữ; sao lưu từ ⚙ trên bàn phím có thêm từ đã học, số điện thoại và email đã nhớ. Bản sao lưu iOS không chứa clipboard history.
+- **Sao lưu của Android**: nếu bạn bật sao lưu thiết bị, Android có thể tự sao lưu dữ liệu ứng dụng (trừ clipboard history, số điện thoại và email đã nhớ) vào tài khoản Google của bạn, theo [chính sách của Google](https://policies.google.com/privacy). TeleHex không đọc được bản sao lưu này. Bạn có thể tắt trong Cài đặt Android › Hệ thống › Sao lưu.
 - **Sao lưu của iOS**: bản sao lưu iCloud hoặc máy tính của iPhone, iPad có thể chứa dữ liệu ứng dụng, theo [chính sách của Apple](https://www.apple.com/legal/privacy/). TeleHex không đọc được bản sao lưu này.
 
 ## Quyền ứng dụng
@@ -71,6 +72,7 @@ As a keyboard, TeleHex receives the keys you type to turn Telex into accented te
 
 - **Settings**: key layouts, profiles, swipe-down characters, text shortcuts, theme and other options.
 - **Learned words**: syllables and words you use often, for better suggestions. No words are learned while Incognito mode is on. On Android, none are learned in password fields or in fields whose app asks for no personalised learning either; on iOS, none are learned in email, web address, number or ASCII-only fields (iOS does not let third-party keyboards type into password fields). You can clear learned data in Settings.
+- **Frequently typed phone numbers and emails**: up to 200 phone numbers and email addresses you type yourself, with how often and when you last typed them, to suggest them when you type them again. These may include other people's numbers and emails that you typed. Nothing is remembered from pasted text, while Incognito mode is on, in web address fields or (Android) in password fields, fields that ask for no personalised learning and text fields that ask for no suggestions (email fields are still remembered even if they ask for no suggestions). Long-press a suggestion to forget it; turning the option off in Settings deletes everything.
 - **Learned touch offsets**: where you tend to touch each key, for more accurate key detection.
 - **Clipboard history** (when enabled): 30 regular items at most; pinned items stay until you remove them.
   - Android: regular items are deleted after 1 hour. Text you copy in any app while TeleHex is your active keyboard, even when the keyboard is hidden. Skipped when the last field you typed in is a password field and for content Android marks as sensitive.
@@ -82,8 +84,8 @@ Uninstalling the app or clearing its data deletes all of the above.
 
 ## Backups
 
-- **Manual backup**: when you choose Back up, TeleHex writes a file to a location **you choose**. You decide where that file goes. On Android it is a zip file (settings, learned words, pinned clipboard items). On iOS it is a JSON file: a backup from the app holds settings, profiles, text shortcuts and language packs; a backup from ⚙ on the keyboard also holds learned words. iOS backups never contain clipboard history.
-- **Android backup**: if you turn on device backup, Android may back up app data (except clipboard history) to your Google account, under [Google's policy](https://policies.google.com/privacy). TeleHex cannot read that backup. You can turn it off in Android Settings › System › Backup.
+- **Manual backup**: when you choose Back up, TeleHex writes a file to a location **you choose**. You decide where that file goes. On Android it is a zip file (settings, learned words, remembered phone numbers and emails, pinned clipboard items). On iOS it is a JSON file: a backup from the app holds settings, profiles, text shortcuts and language packs; a backup from ⚙ on the keyboard also holds learned words and remembered phone numbers and emails. iOS backups never contain clipboard history.
+- **Android backup**: if you turn on device backup, Android may back up app data (except clipboard history and remembered phone numbers and emails) to your Google account, under [Google's policy](https://policies.google.com/privacy). TeleHex cannot read that backup. You can turn it off in Android Settings › System › Backup.
 - **iOS backup**: iCloud or computer backups of your iPhone or iPad may include app data, under [Apple's policy](https://www.apple.com/legal/privacy/). TeleHex cannot read that backup.
 
 ## Permissions

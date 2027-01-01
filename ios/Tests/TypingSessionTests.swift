@@ -58,6 +58,61 @@ final class TypingSessionTests: XCTestCase {
         for key in "hello " { session.press(String(key),in: document) }
         XCTAssertEqual(snapshots.count,count)
     }
+    private func type(_ text: String, _ session: TypingSession, _ document: Document) {
+        for key in text { session.press(String(key),in: document) }
+    }
+    func testRemembersContactsAndSuggestsThemWhenWordSuggestionsAreOff() {
+        let (session,document) = configured()
+        let memory = ContactMemory(saved: ""); session.contacts = memory; session.contactField = .email
+        session.englishMode = true; session.suggestionsEnabled = false
+        var writes = 0; session.onContactsChanged = { writes += 1 }
+        for _ in 0..<2 {
+            type("an@x.vn",session,document); session.finishContact()
+            document.text = ""; document.cursor = 0; session.reset()
+        }
+        XCTAssertEqual(writes,2)
+        type("a",session,document)
+        XCTAssertEqual(session.candidates,["an@x.vn"])
+        session.choose("an@x.vn",in: document)
+        XCTAssertEqual(document.text,"an@x.vn"); XCTAssertEqual(session.candidates,[])
+        session.undo(in: document); XCTAssertEqual(document.text,"a")
+        session.forget("an@x.vn",in: document)
+        XCTAssertTrue(memory.isEmpty); XCTAssertEqual(session.candidates,[])
+    }
+    func testContactPickInTextReplacesTheComposedPartAndAddsASpace() {
+        let (session,document) = configured()
+        session.contacts = ContactMemory(saved: "2\t1\tan@gmail.com\n2\t1\t0912345678\n"); session.contactField = .text
+        type("gui an@g",session,document)
+        XCTAssertEqual(session.candidates,["an@gmail.com"])
+        session.choose("an@gmail.com",in: document)
+        XCTAssertEqual(document.text,"gui an@gmail.com ")
+        type("0912",session,document)
+        XCTAssertEqual(session.candidates,["0912345678"])
+    }
+    func testTypingAfterAContactPickSeparatesItOnlyInText() {
+        for (field, expected) in [(ContactField.text, "0912345678 9 y"), (.number, "09123456789 y")] {
+            let (session,document) = configured()
+            session.contacts = ContactMemory(saved: "2\t1\t0912345678\n"); session.contactField = field
+            document.text = " y"; document.cursor = 0
+            type("091",session,document)
+            session.choose("0912345678",in: document); XCTAssertEqual(document.text,"0912345678 y")
+            session.press("9",in: document); XCTAssertEqual(document.text,expected)
+        }
+    }
+    func testContactsAreRememberedOnReturnButNotWhenPasted() {
+        let (session,document) = configured()
+        let memory = ContactMemory(saved: ""); session.contacts = memory; session.contactField = .text
+        session.insertText("0912345678 ",in: document); session.press("⌫",in: document); session.press("\n",in: document)
+        XCTAssertTrue(memory.isEmpty)
+        type("0912345678\n",session,document)
+        XCTAssertFalse(memory.isEmpty)
+    }
+    func testIncognitoDoesNotRememberContacts() {
+        let (session,document) = configured(true)
+        let memory = ContactMemory(saved: ""); session.contacts = memory; session.contactField = .phone
+        type("0912345678",session,document); session.finishContact()
+        XCTAssertTrue(memory.isEmpty)
+    }
     func testSnippetExpandsAtWordStartOrRightAfterAnOpeningBracket() {
         let (session,document) = configured()
         for key in "(dc x.dc " { session.press(String(key),in: document) }

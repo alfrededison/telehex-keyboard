@@ -34,6 +34,7 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import com.telehex.keyboard.R
 import com.telehex.keyboard.data.Prefs
+import com.telehex.keyboard.data.ContactStore
 import com.telehex.keyboard.data.PredictionStore
 import com.telehex.keyboard.ime.Accent
 import com.telehex.keyboard.ime.Theme
@@ -216,6 +217,10 @@ class SettingsActivity : Activity() {
         sec.add(TextView(this).apply {
             text = "Lướt qua ít nhất 3 phím chữ khác nhau, dùng chữ không dấu (t → i → e → n → g) hoặc chuỗi Telex; nhả tay rồi chạm từ gợi ý để chèn. Mỗi lần lướt một âm tiết. Chỉ qua 1–2 phím thì vẫn là cử chỉ thường, gồm vuốt lên/xuống để gõ hoa/ký tự phụ. Dùng ở chế độ tiếng Việt."
             textSize = 13f
+        })
+        sec.add(switch("Nhớ số điện thoại và email hay nhập (gợi ý từ lần gõ thứ ba; giữ gợi ý để quên; tắt là xoá hết đã nhớ)", prefs.rememberContacts) {
+            prefs.rememberContacts = it
+            if (!it) ContactStore(this).clear() // bàn phím đang chạy tự bỏ bản trong bộ nhớ
         })
         sec.add(switch("Chế độ ẩn danh (không học)", prefs.incognito) { prefs.incognito = it })
         val store = PredictionStore(this)
