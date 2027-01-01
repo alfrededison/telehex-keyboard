@@ -58,6 +58,34 @@ class ClipEntitiesTest {
         check("STK 1234 5678", "1234 5678")
         check("giá 1000-3000", "1000", "3000")
         check("2025 2026", *emptyArray())
+        check("500000đồng", "500000")
+    }
+
+    @Test
+    fun keepsAccountsAndBranchTaxIdsWhole() {
+        check("VCB 0011 001 234567", "0011 001 234567")
+        check("0451.000.123456", "0451.000.123456")
+        check("0011 0012 34567", "0011 0012 34567")
+        check("MST 0101234567-001", "0101234567-001")
+        check("0912345678-123456", "0912345678", "123456")
+        check("0912 345 678 500k", "0912 345 678", "500k")
+    }
+
+    @Test
+    fun dropsTheTrunkZeroAfterACountryCode() {
+        for (phone in listOf("+84(0)912345678", "+84 (0) 912 345 678", "+84 (0)912 345 678")) {
+            check(phone, phone)
+            assertEquals(listOf("+84912345678"), found(phone, ClipField.PHONE))
+        }
+        assertEquals(listOf("0912345678"), found("(0) 912 345 678", ClipField.PHONE))
+    }
+
+    @Test
+    fun endsEmailsBeforeTheNextSentence() {
+        check("a@b.com.Xin chào", "a@b.com")
+        check("a@b.com.vn.Cam on", "a@b.com.vn")
+        // Viết hoa từ đầu thì là cách viết của chính địa chỉ đó
+        for (email in listOf("Lan@Gmail.Com", "a@b.Com", "A@B.COM.VN", "a@mail.b.com")) check(email, email)
     }
 
     @Test
