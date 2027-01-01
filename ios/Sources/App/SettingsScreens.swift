@@ -149,6 +149,7 @@ enum SettingsScreens {
                 Section(footer: "Bàn phím không tự đổi chữ đã gõ. Gợi ý tiếng Việt học từ chính bạn; giữ một gợi ý trên bàn phím để quên từ đó. Mọi gợi ý chạy trên máy.", rows: [
                     Row(title: "Gợi ý từ", id: "suggestions", kind: .toggle(\.suggestions)),
                     Row(title: "Gõ vuốt: lướt qua các phím chữ rồi chạm gợi ý để chèn", id: "glide-enabled", kind: .toggle(\.glide)),
+                    Row(title: "Nhớ số điện thoại và email hay nhập (gợi ý từ lần gõ thứ ba; tắt là xoá hết đã nhớ)", id: "remember-contacts", kind: .toggle(\.contacts)),
                     Row(title: "Ẩn danh — không học từ đã gõ", id: "incognito", kind: .toggle(\.incognito)),
                 ]),
                 pack(false), pack(true),

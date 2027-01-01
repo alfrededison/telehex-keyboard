@@ -137,6 +137,8 @@ struct KeyboardConfiguration: Codable, Equatable {
     /// Lưu lịch sử clipboard trên bàn phím: mặc định bật, chỉ chạy khi có Truy cập đầy đủ. Bàn phím chỉ đọc clipboard khi mở
     /// bảng clipboard, nên bật sẵn không làm iOS hỏi quyền dán mỗi lần hiện bàn phím.
     var clipboardHistory = true
+    /// Nhớ và gợi ý số điện thoại, email hay nhập; tắt thì xoá hết đã nhớ.
+    var contacts = true
     /// Vùng chạm động: chạm lưng chừng giữa hai phím chữ thì chọn phím giữ âm tiết hợp lệ, như Android (mặc định tắt).
     var dynamicHitZones = false
     /// Mỗi bước (pt) khi kéo phím cách để xoá từ hay di con trỏ, như Android (25–100, mặc định 50).
@@ -168,7 +170,7 @@ extension KeyboardConfiguration {
         case newToneStyle, lAsGrave, suggestions, incognito, glide, activeProfile, profiles, snippets, theme, accent, oneHand
         case emojiGender, emojiTone, swipeThreshold, holdDelay, cursorDelay, touchAdaptation, autoCapitalization, rearrange
         case haptics, sound, heightScale, offsets, englishFallback, clipboardHistory, dynamicHitZones, stepSize
-        case landscapeProfile, splitLandscape
+        case landscapeProfile, splitLandscape, contacts
     }
     /// Trường thiếu (cấu hình hay bản sao lưu từ bản cũ hơn) lấy giá trị mặc định thay vì làm hỏng cả cấu hình.
     init(from decoder: Decoder) throws {
@@ -185,6 +187,7 @@ extension KeyboardConfiguration {
         try read(.englishFallback, &englishFallback); try read(.clipboardHistory, &clipboardHistory)
         try read(.dynamicHitZones, &dynamicHitZones); try read(.stepSize, &stepSize)
         try read(.landscapeProfile, &landscapeProfile); try read(.splitLandscape, &splitLandscape)
+        try read(.contacts, &contacts)
     }
 }
 

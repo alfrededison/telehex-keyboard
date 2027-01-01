@@ -2,4 +2,5 @@
 <!-- Android 11 trở xuống: như data_extraction_rules.xml. -->
 <full-backup-content>
     <exclude domain="file" path="clipboard.json" />
+    <exclude domain="file" path="contacts.tsv" />
 </full-backup-content>

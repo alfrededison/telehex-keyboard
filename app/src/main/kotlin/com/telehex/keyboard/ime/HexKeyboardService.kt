@@ -16,6 +16,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.widget.LinearLayout
 import com.telehex.keyboard.data.ClipboardStore
+import com.telehex.keyboard.data.ContactStore
 import com.telehex.keyboard.data.PredictionStore
 import com.telehex.keyboard.data.Prefs
 import com.telehex.layout.KeyCode
@@ -23,6 +24,8 @@ import com.telehex.layout.Landscape
 import com.telehex.layout.Profile
 import com.telehex.keyboard.settings.SettingsActivity
 import com.telehex.typing.CapsState
+import com.telehex.typing.ContactField
+import com.telehex.typing.ContactMemory
 import com.telehex.typing.EnterKey
 import com.telehex.typing.Shortcuts
 import com.telehex.typing.Spacing
@@ -48,6 +51,8 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
     private var editPanel: EditPanel? = null
     private var expandedSuggestions: SuggestionPanel? = null
     private lateinit var clipboardStore: ClipboardStore
+    private lateinit var contacts: ContactStore
+    private var contactField = ContactField.NONE
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { onClipChanged() }
     /** Chế độ tìm emoji: chữ gõ vào thanh tìm thay vì ô nhập. */
     private var emojiSearch = false
@@ -193,6 +198,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         rebuildCorrector()
         predictions = loadPredictions()
         clipboardStore = ClipboardStore(this)
+        contacts = ContactStore(this)
         clipboard().addPrimaryClipChangedListener(clipListener)
         loadOffsets()
     }
@@ -407,6 +413,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
             predictions.discard()
             predictions = loadPredictions()
             clipboardStore = ClipboardStore(this)
+            contacts = ContactStore(this)
             return
         }
         if (key == Prefs.KEY_LAYOUT && !landscape && !prefs.offsetsStampedOnLayout()) {
@@ -414,6 +421,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
             // Đổi chỗ phím ngay trên bàn phím đóng dấu lại bố cục mới nên độ lệch được giữ.
             dropOffsets()
         }
+        if (key == Prefs.KEY_CONTACTS && !prefs.rememberContacts) contacts.clear()
         if (key == Prefs.KEY_LANDSCAPE_PROFILE && landscape && !prefs.landscapeOffsetsMatch()) dropOffsets()
         engine.config = prefs.telexConfig()
         rebuildCorrector()
@@ -632,6 +640,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
                 variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
             ) || (cls == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD)
         secureField = isPassword
+        contactField = ContactFieldPolicy.of(inputType)
         englishSuggestionsAllowed = EnglishFieldPolicy.allows(inputType)
         if (pkg != overridePkg) englishOverride = null
         emailField = cls == InputType.TYPE_CLASS_TEXT && (
@@ -661,6 +670,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
 
     override fun onFinishInput() {
         super.onFinishInput()
+        finishContact()
         stopBackRepeat()
         closeMoreSuggestions()
         clearGlide()
@@ -785,6 +795,8 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
                     CandidateBar.EditAction("Chọn hết", "2 ngón giữ") { selectAll() },
                 )
             )
+        } else if (showContactSuggestions()) {
+            // Số điện thoại hay email đã nhớ khớp với chữ đang gõ: chiếm cả thanh, gợi ý từ lúc này vô nghĩa
         } else if (english && !emojiSearch) {
             showEnglishSuggestions()
         } else if (!engine.isEmpty && engine.hasVowel() && !engine.isValid()) {
@@ -826,6 +838,62 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         } else {
             showWordAtCursorSuggestions()
         }
+    }
+
+    /** Được nhớ số điện thoại/email gõ ở ô này không; gợi ý thì vẫn hiện khi ẩn danh. */
+    private fun remembersContacts(): Boolean =
+        prefs.rememberContacts && contactField != ContactField.NONE && !noLearning && !prefs.incognito
+
+    /** Gọi sau mỗi phím người dùng gõ hay xoá (không gọi khi dán), để nhận ra số điện thoại/email vừa gõ xong. */
+    private fun noteContact(deleted: Boolean = false) {
+        if (emojiSearch) return
+        if (!remembersContacts()) { contacts.memory.discardDraft(); return }
+        val before = currentInputConnection?.getTextBeforeCursor(ContactMemory.CONTEXT, 0)?.toString() ?: return
+        if (contacts.memory.observe(before, deleted, System.currentTimeMillis())) contacts.save()
+    }
+
+    /** Rời ô nhập hay bấm ↵: số/email gõ cuối cùng đã xong. */
+    private fun finishContact() {
+        if (!remembersContacts()) contacts.memory.discardDraft()
+        else if (contacts.memory.finish(System.currentTimeMillis())) contacts.save()
+    }
+
+    /** @return false nếu không có số/email nào khớp (thanh gợi ý chưa đổi). */
+    private fun showContactSuggestions(): Boolean {
+        if (!prefs.rememberContacts || contactField == ContactField.NONE || !contacts.memory.hasSuggestions) return false
+        if (mode != Mode.ABC && mode != Mode.SYMBOLS && mode != Mode.DIAL) return false
+        fun current() = currentInputConnection?.let { ic ->
+            contacts.memory.suggest(ic.getTextBeforeCursor(ContactMemory.CONTEXT, 0)?.toString() ?: return@let null,
+                ic.getTextAfterCursor(1, 0)?.toString() ?: "", contactField)
+        }.orEmpty()
+        val found = current()
+        if (found.isEmpty()) return false
+        val pick: (String) -> Unit = pick@ { text ->
+            val ic = currentInputConnection ?: return@pick
+            // Ô nhập có thể đã đổi mà callback con trỏ đến trễ: đọc lại phần sẽ thay
+            val typed = current().firstOrNull { it.text == text }?.typed ?: run { updateBar(); return@pick }
+            // Trong câu thì thêm khoảng trắng như mọi gợi ý; ô chỉ chứa số/email thì không
+            val inserted = if (contactField == ContactField.TEXT) text + pickSpace() else text
+            ic.beginBatchEdit()
+            if (!engine.isEmpty) {
+                history.record(EditHistory.Op.Insert(engine.text()))
+                sink.detach(ic)
+                engine.reset()
+            }
+            resumedWord = null
+            ic.deleteSurroundingText(typed.length, 0)
+            ic.commitText(inserted, 1)
+            ic.endBatchEdit()
+            history.record(EditHistory.Op.Delete(typed))
+            history.record(EditHistory.Op.Insert(inserted))
+            suggestionSpace = inserted.takeIf { it != text }
+            clearOneShotCaps()
+            if (remembersContacts()) { contacts.memory.picked(text, System.currentTimeMillis()); contacts.save() }
+            updateBar()
+        }
+        candidateBar.showPredictions(found.map { it.text }, emptyList(), onPick = pick, onPickEmoji = {},
+            onForget = { contacts.memory.forget(it); contacts.save(); flash("Đã quên $it"); updateBar() })
+        return true
     }
 
     private fun showEnglishSuggestions() {
@@ -1015,6 +1083,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         else if (syllable.isNotEmpty()) pushContext(syllable, autoCappedFirst)
         else resumedWord = null
         if (extra.isNotEmpty() && extra.last() in ".!?\n") recent.clear()
+        if (extra.isNotEmpty()) noteContact()
         updateBar()
     }
 
@@ -1038,6 +1107,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         }
         engine.press(ch, upper)
         updateComposing()
+        noteContact()
     }
 
     /**
@@ -1184,7 +1254,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
     private fun deleteBackward() {
         if (glideSuggestions.isNotEmpty()) { clearGlide(); updateBar(); return }
         val ic = currentInputConnection ?: return
-        if (engine.backspace()) { updateComposing(); return }
+        if (engine.backspace()) { updateComposing(); noteContact(deleted = true); return }
         if (emojiSearch) { cancelEmojiSearch(); return } // ô tìm đã trống: đừng xoá chữ trong ô nhập
         if (hasSelection()) { deleteSelection(); return }
         val before = ic.getTextBeforeCursor(16, 0)
@@ -1196,6 +1266,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         val n = lastGraphemeLength(before)
         ic.deleteSurroundingText(n, 0)
         history.record(EditHistory.Op.Delete(before.subSequence(before.length - n, before.length).toString()))
+        noteContact(deleted = true)
     }
 
     private fun deleteSelection() {
@@ -1203,6 +1274,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         val selected = ic.getSelectedText(0)?.toString() ?: ""
         ic.commitText("", 1)
         history.record(EditHistory.Op.Delete(selected))
+        noteContact(deleted = true)
         updateBar()
     }
 
@@ -1222,6 +1294,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
     private fun pressEnter() {
         if (emojiSearch) { cancelEmojiSearch(); return } // không gửi / xuống dòng trong ô nhập
         commitSyllable()
+        finishContact()
         if (sendDefaultEditorAction(true)) return
         if ((currentInputEditorInfo?.inputType ?: InputType.TYPE_NULL) == InputType.TYPE_NULL) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
         else commitSyllable("\n")
@@ -1235,6 +1308,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
         if (history.undo(ic)) {
             keyboardView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
             flash("↶ Đã hoàn tác")
+            noteContact(deleted = true)
         } else flash("Không còn gì để hoàn tác")
         updateBar()
     }
@@ -1265,6 +1339,7 @@ class HexKeyboardService : InputMethodService(), KeyboardView.Listener,
             ic.commitText("", 1)
         }
         history.record(EditHistory.Op.Delete(selected))
+        contacts.memory.discardDraft()
         flash("✂ Đã cắt")
         updateBar()
     }

@@ -9,7 +9,7 @@ import java.util.zip.ZipOutputStream
 
 /**
  * Sao lưu / khôi phục: một file zip gồm tuỳ chọn (layout, ký tự vuốt xuống, gõ tắt…),
- * dữ liệu đã học và clipboard đã ghim. Khi khôi phục chỉ nhận đúng các tên entry đã biết
+ * dữ liệu đã học, số điện thoại/email đã nhớ và clipboard đã ghim. Khi khôi phục chỉ nhận đúng các tên entry đã biết
  * (tránh zip-slip) và giới hạn kích thước.
  */
 object Backup {
@@ -25,6 +25,8 @@ object Backup {
                 zip.putNextEntry(ZipEntry(PREFS)); zip.write(prefs.exportJson().toByteArray()); zip.closeEntry()
                 val personal = File(context.filesDir, PERSONAL)
                 if (personal.exists()) { zip.putNextEntry(ZipEntry(PERSONAL)); personal.inputStream().use { it.copyTo(zip) }; zip.closeEntry() }
+                val contacts = File(context.filesDir, ContactStore.FILE)
+                if (contacts.exists()) { zip.putNextEntry(ZipEntry(ContactStore.FILE)); contacts.inputStream().use { it.copyTo(zip) }; zip.closeEntry() }
                 // Clipboard: chỉ mục đã ghim, không mang theo mục tạm (có thể là mật khẩu, OTP)
                 zip.putNextEntry(ZipEntry(CLIPBOARD)); zip.write(ClipboardStore(context).exportPinnedJson().toByteArray()); zip.closeEntry()
             }
@@ -32,7 +34,7 @@ object Backup {
     }
 
     fun import(context: Context, uri: Uri): Result<Unit> = runCatching {
-        val allowed = setOf(PREFS, PERSONAL, CLIPBOARD)
+        val allowed = setOf(PREFS, PERSONAL, CLIPBOARD, ContactStore.FILE)
         var found = false
         context.contentResolver.openInputStream(uri)!!.use { input ->
             ZipInputStream(input).use { zip ->

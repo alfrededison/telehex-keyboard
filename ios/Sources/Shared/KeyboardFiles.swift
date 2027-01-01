@@ -64,7 +64,9 @@ final class KeyboardFiles: NSObject, UIDocumentPickerDelegate {
                 if restoring {
                     var backup = try KeyboardDataStore.decodeBackup(data, limit: limit)
                     // App không giữ từ đã học: bỏ phần đó khi khôi phục cài đặt.
-                    if command == "import-settings" { backup.files.removeValue(forKey: "personal.txt") }
+                    if command == "import-settings" {
+                        backup.files.removeValue(forKey: "personal.txt"); backup.files.removeValue(forKey: KeyboardDataStore.contactsFile)
+                    }
                     for (name, english) in [("vi.ngram",false),("en.ngram",true)] {
                         if let bytes = backup.files[name] {
                             let pack = VocabularyLoader.languagePack(bytes, english: english)
@@ -111,7 +113,9 @@ final class KeyboardFiles: NSObject, UIDocumentPickerDelegate {
     /// đánh dấu bằng mốc nạp gói hiện tại để bàn phím dùng nó cho tới khi app nạp/xoá gói lần sau.
     @discardableResult func restore(_ backup: KeyboardBackup, personal: Bool) throws -> Bool {
         if personal {
-            var kept = backup.files.filter { $0.key == "personal.txt" }
+            var kept = backup.files.filter { ["personal.txt", KeyboardDataStore.contactsFile].contains($0.key) }
+            // Bản sao lưu cũ chưa có số điện thoại, email: giữ những gì đang nhớ.
+            if kept[KeyboardDataStore.contactsFile] == nil { kept[KeyboardDataStore.contactsFile] = store.read(KeyboardDataStore.contactsFile) }
             // Bản sao lưu bàn phím không kèm gói: giữ gói đang nằm trong kho riêng (và mốc của nó) qua lần thay kho.
             for name in ["vi.ngram", "en.ngram"] where backup.files[name] == nil {
                 for file in [name, name + ".local"] { if let data = store.map(file) { kept[file] = data } }

@@ -56,6 +56,7 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillDisappear(animated)
         // Chạm đang dở không được chạy ở lần mở bàn phím sau.
         driver.view.cancelTouches()
+        driver.session.finishContact()
     }
     override func textDidChange(_ textInput: UITextInput?) { if isViewLoaded { driver.update() } }
 }

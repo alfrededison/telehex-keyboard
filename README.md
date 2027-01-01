@@ -74,7 +74,10 @@ Bàn phím **không bao giờ tự đổi chữ** đã gõ. Thanh trên bàn ph�
 - gợi ý sửa khi âm tiết chưa hợp lệ (phím lân cận trên lưới lục giác, thiếu/thừa/đảo phím, quên phím Telex), chữ đang gõ luôn giữ nguyên ở ô đầu; thứ tự xét hai âm tiết trước từ từ mô hình cá nhân/gói ngôn ngữ, thiếu dữ liệu thì giữ xếp hạng theo lỗi gõ và độ phổ biến;
 - gợi ý âm tiết tiếp theo sau khi chạm cách (học từ chính bạn; giữ một gợi ý để xoá khỏi từ điển cá nhân);
 - phương án sửa cho từ đã gõ khi đặt con trỏ vào từ, dùng ngữ cảnh thực tế ngay trước từ đó;
-- emoji theo từ khoá (gõ "cười" → 😂).
+- emoji theo từ khoá (gõ "cười" → 😂);
+- số điện thoại và email bạn đã gõ từ hai lần.
+
+**Số điện thoại và email hay nhập**: ô số điện thoại và ô email gợi ý ngay khi chưa gõ gì; ô khác gợi ý khi đã gõ ba chữ số đầu ("091") hoặc phần đầu email có ký tự không phải chữ cái ("hieu@", "hieu.n"), để không chen vào gợi ý từ. Hay dùng nhất đứng trước; giữ một gợi ý để quên. Nhận số Việt Nam (di động 10 số, cố định 11 số, cả dạng +84, gõ rời hay liền) và số quốc tế có dấu +; số khác như OTP, số tài khoản, số thẻ, căn cước thì không nhớ. Không nhớ ở ô mật khẩu, ô địa chỉ web, ô yêu cầu không gợi ý, khi ẩn danh và khi dán. Tắt trong Cài đặt › Gợi ý thì xoá hết đã nhớ.
 
 Tiếng Việt có sẵn asset từ vựng/tần suất để bổ sung hoàn thành âm tiết khi chưa nạp gói VI
 và mở rộng vốn từ cho gõ vuốt. Bảng cụm từ cũng nằm trong asset; dữ liệu cá nhân và cụm từ theo ngữ cảnh được ưu tiên;

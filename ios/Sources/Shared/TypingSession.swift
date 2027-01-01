@@ -35,12 +35,16 @@ final class TypingSession {
     private var documentID: UUID?
     private var automaticSpace: DocumentAnchor?
     private var candidateAnchor: DocumentAnchor?
-    private enum Target { case composition, next, cursor(String, String), glide }
+    private enum Target { case composition, next, cursor(String, String), glide, contact }
     private var target = Target.composition
     private var configuration = KeyboardConfiguration()
     var vocabulary: KeyboardVocabulary?
     var emoji: EmojiCatalog?
     var onPersonalChanged: ((String) -> Void)?
+    /// Số điện thoại và email hay nhập, quy tắc chung với Android (module typing); nil thì không nhớ, không gợi ý.
+    var contacts: ContactMemory?
+    var contactField = ContactField.none
+    var onContactsChanged: (() -> Void)?
     var suggestionsEnabled = true
     var learningAllowed = true
     var suppressCapitalizationLearning = false
@@ -55,10 +59,12 @@ final class TypingSession {
     var englishMode = false { didSet { if oldValue != englishMode { reset() } } }
     private(set) var composing = ""
     private var latestSuggestions: [String] = []
-    /// Gõ vuốt vẫn hiện từ khi tắt gợi ý (như Android), các gợi ý khác thì không.
+    /// Gõ vuốt và số điện thoại/email đã nhớ vẫn hiện khi tắt gợi ý từ (như Android), các gợi ý khác thì không.
     var candidates: [String] {
-        if case .glide = target { return latestSuggestions }
-        return suggestionsEnabled ? latestSuggestions : []
+        switch target {
+        case .glide, .contact: return latestSuggestions
+        default: return suggestionsEnabled ? latestSuggestions : []
+        }
     }
     private struct Edit { let old: String; var new: String; var anchor: DocumentAnchor }
     private var undoStack: [Edit] = [], redoStack: [Edit] = []
@@ -82,10 +88,33 @@ final class TypingSession {
         vocabulary.learn(before: before, word: suppressCapitalizationLearning ? word.lowercased() : word)
         onPersonalChanged?(vocabulary.personalData())
     }
+    private var remembersContacts: Bool { configuration.contacts && !configuration.incognito && contactField != ContactField.none }
+    private static func now() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+    /// Gọi sau mỗi phím người dùng gõ hay xoá (không gọi khi dán), để nhận ra số điện thoại/email vừa gõ xong.
+    private func noteContact(deleted: Bool, in document: TextDocument) {
+        guard let contacts else { return }
+        guard remembersContacts else { contacts.discardDraft(); return }
+        if contacts.observe(before: document.beforeInput ?? "", deleted: deleted, nowMs: Self.now()) { onContactsChanged?() }
+    }
+    /// Rời ô nhập hay bấm ↵: số/email gõ cuối cùng đã xong. Gọi trước khi đổi `contactField` sang ô mới.
+    func finishContact() {
+        guard let contacts else { return }
+        guard remembersContacts else { contacts.discardDraft(); return }
+        if contacts.finish(nowMs: Self.now()) { onContactsChanged?() }
+    }
+    private func contactSuggestions(in document: TextDocument) -> [ContactSuggestion] {
+        guard configuration.contacts, contactField != ContactField.none, let contacts, contacts.hasSuggestions,
+              document.documentID != nil, document.selection?.isEmpty != false else { return [] }
+        return contacts.suggest(before: document.beforeInput ?? "", after: document.afterInput ?? "", field: contactField)
+    }
     func refreshCandidates(in document: TextDocument) {
         synchronize(with: document)
         if case .glide = target, candidateAnchor?.matches(document) == true { return }
         candidateAnchor = DocumentAnchor(document)
+        // Số điện thoại hay email đã nhớ khớp với chữ đang gõ: chiếm cả thanh, như Android
+        let remembered = contactSuggestions(in: document)
+        if !remembered.isEmpty { target = .contact; latestSuggestions = remembered.map(\.text); return }
+        if case .contact = target { target = .composition }
         guard suggestionsEnabled, document.documentID != nil, document.selection?.isEmpty != false else { latestSuggestions = []; return }
         let before = document.beforeInput ?? "", after = document.afterInput ?? ""
         if englishMode {
@@ -159,7 +188,10 @@ final class TypingSession {
     func press(_ key: String, in document: TextDocument) {
         synchronize(with: document)
         if case .glide = target { target = .composition; latestSuggestions = [] }
-        defer { refreshCandidates(in: document) }
+        defer {
+            if key == "\n" { finishContact() } else { noteContact(deleted: key == "⌫", in: document) }
+            refreshCandidates(in: document)
+        }
         let removeSpace = Spacing.shared.removesAutoSpace(typed: key) && automaticSpace?.matches(document) == true
         automaticSpace = nil
         if key == "⌫" {
@@ -219,6 +251,11 @@ final class TypingSession {
             return value + (addedSpace ? " " : "")
         }
         switch target {
+        case .contact:
+            guard let typed = contactSuggestions(in: document).first(where: { $0.text == candidate })?.typed, before.hasSuffix(typed) else { reset(); return }
+            // Trong câu thì thêm khoảng trắng như mọi gợi ý; ô chỉ chứa số/email thì không
+            change(old: typed, new: contactField == .text ? insertion(before: document.afterInput) : value, in: document)
+            if remembersContacts { contacts?.picked(text: candidate, nowMs: Self.now()); onContactsChanged?() }
         case .glide where englishMode:
             // EN không soạn âm tiết và không học: chèn thẳng sau chữ đang có, cách khỏi chữ hay dấu câu ngay trước
             // ("hello,|" → "hello, world"), không cách sau khoảng trắng hay dấu mở ngoặc. Như Android.
@@ -267,6 +304,9 @@ final class TypingSession {
         refreshCandidates(in: document)
     }
     func forget(_ word: String, in document: TextDocument) {
+        if case .contact = target {
+            contacts?.forget(text: word); onContactsChanged?(); refreshCandidates(in: document); return
+        }
         guard !englishMode, !configuration.incognito else { return }
         vocabulary?.forget(word: word)
         if let vocabulary { onPersonalChanged?(vocabulary.personalData()) }
@@ -308,6 +348,7 @@ final class TypingSession {
         guard let last = undoStack.last, last.anchor.matches(document), document.selection?.isEmpty != false else { return false }
         reset(); undoStack.removeLast()
         change(old: last.new, new: last.old, in: document, history: false)
+        noteContact(deleted: true, in: document)
         redoStack.append(Edit(old: last.old, new: last.new, anchor: DocumentAnchor(document)))
         refreshCandidates(in: document)
         return true
@@ -348,7 +389,7 @@ final class TypingSession {
     func deleteWords(_ count: Int, toLineStart: Bool = false, anchor: DocumentAnchor, in document: TextDocument) {
         guard anchor.matches(document) else { return }
         let deleted = wordsToDelete(count, toLineStart: toLineStart, in: document)
-        reset(); change(old: deleted, new: "", in: document); refreshCandidates(in: document)
+        reset(); change(old: deleted, new: "", in: document); noteContact(deleted: true, in: document); refreshCandidates(in: document)
     }
 }
 final class ProxyDocument: TextDocument {

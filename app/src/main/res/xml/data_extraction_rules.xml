@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12+: clipboard history (có thể chứa mật khẩu, OTP) không lên bản sao lưu đám mây
-     hay chuyển sang máy mới. Sao lưu thủ công trong Cài đặt chỉ mang các mục đã ghim. -->
+     hay chuyển sang máy mới. Sao lưu thủ công trong Cài đặt chỉ mang các mục đã ghim.
+     Số điện thoại và email đã nhớ không lên đám mây nhưng chuyển sang máy mới được. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="clipboard.json" />
+        <exclude domain="file" path="contacts.tsv" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="clipboard.json" />
