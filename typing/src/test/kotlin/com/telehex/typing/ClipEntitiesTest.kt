@@ -72,8 +72,8 @@ class ClipEntitiesTest {
         check("Áo 500k, quần 1.200K", "500k", "1.200K")
         assertEquals(listOf("500000", "1200000"), found("Áo 500k, quần 1.200K", ClipField.NUMBER))
         check("0912345678 500k", "0912345678", "500k")
-        check("100-500k", "500k")
-        for (text in listOf("4k", "10kg", "1.5k", "12.50k", "050k")) check(text, *emptyArray())
+        check("0912 345 678 - 500k", "0912 345 678", "500k")
+        for (text in listOf("100-500k", "4k", "10kg", "1.5k", "12.50k", "050k")) check(text, *emptyArray())
     }
 
     @Test

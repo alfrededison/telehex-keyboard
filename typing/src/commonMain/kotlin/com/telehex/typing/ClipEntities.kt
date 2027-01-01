@@ -97,7 +97,9 @@ object ClipEntities {
 
         val groups = ranges.map { text.substring(it) }
         if (suffix == THOUSAND) {
-            val amount = !plus && !joinsDecimal(text, start - 1) && gaps.none { it in SPACES } &&
+            // "100-500k" là khoảng giá, không phải một số tiền
+            val range = text.getOrNull(start - 1)?.toString() in DASHES && text.getOrNull(start - 2)?.isDigit() == true
+            val amount = !plus && !range && !joinsDecimal(text, start - 1) && gaps.none { it in SPACES } &&
                 (isThousands(groups, gaps) || (groups.size == 1 && groups[0].length in 2..6 && groups[0][0] != '0'))
             return if (amount) start to ClipEntity(text.substring(start, end + 1), isEmail = false) else null
         }
