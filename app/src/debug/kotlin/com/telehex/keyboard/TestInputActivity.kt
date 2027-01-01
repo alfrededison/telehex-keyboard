@@ -38,4 +38,13 @@ class TestInputActivity : Activity() {
         setContentView(root)
         text.requestFocus()
     }
+
+    // Debug: --es clip "a@b.com 0912345678" chép sẵn văn bản để thử gợi ý dán (Android 10+ chỉ cho chép khi có focus)
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        val clip = intent.getStringExtra("clip") ?: return
+        if (!hasFocus) return
+        intent.removeExtra("clip")
+        getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("text", clip))
+    }
 }

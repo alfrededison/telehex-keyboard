@@ -89,6 +89,16 @@ final class TypingSessionTests: XCTestCase {
         type("0912",session,document)
         XCTAssertEqual(session.candidates,["0912345678"])
     }
+    func testTypingAfterAContactPickSeparatesItOnlyInText() {
+        for (field, expected) in [(ContactField.text, "0912345678 9 y"), (.number, "09123456789 y")] {
+            let (session,document) = configured()
+            session.contacts = ContactMemory(saved: "2\t1\t0912345678\n"); session.contactField = field
+            document.text = " y"; document.cursor = 0
+            type("091",session,document)
+            session.choose("0912345678",in: document); XCTAssertEqual(document.text,"0912345678 y")
+            session.press("9",in: document); XCTAssertEqual(document.text,expected)
+        }
+    }
     func testContactsAreRememberedOnReturnButNotWhenPasted() {
         let (session,document) = configured()
         let memory = ContactMemory(saved: ""); session.contacts = memory; session.contactField = .text
@@ -166,6 +176,50 @@ final class TypingSessionTests: XCTestCase {
             session.undo(in: document); XCTAssertEqual(document.text,"toi" + trailing)
             session.redo(in: document); XCTAssertEqual(document.text,"tôi" + separator + trailing)
         }
+    }
+    func testTypingAfterAPickBeforeAnExistingSeparatorStartsANewWord() {
+        for trailing in [" y", "\ny", ", y"] {
+            let session = TypingSession(), document = Document()
+            session.englishMode = true
+            session.vocabulary = KeyboardVocabulary(englishText: "help\nhello", vietnameseText: "", phrasesText: "")
+            document.text = "x " + trailing; document.cursor = 2
+            for key in "hel" { session.press(String(key), in: document) }
+            session.choose("help", in: document)
+            XCTAssertEqual(document.text, "x help" + trailing)
+            for key in "me" { session.press(String(key), in: document) }
+            XCTAssertEqual(document.text, "x help me" + trailing)
+        }
+        // Tiếng Việt: không nạp lại từ vừa chọn để gõ tiếp vào nó
+        let (session,document) = configured()
+        document.text = " y"; document.cursor = 0
+        for key in "moiw" { session.press(String(key),in: document) }
+        session.choose("mời",in: document)
+        for key in "cos" { session.press(String(key),in: document) }
+        XCTAssertEqual(document.text,"mời có y")
+    }
+    func testPunctuationBackspaceOrCursorMoveAfterAPickDoesNotAddASpace() {
+        func picked() -> (TypingSession, Document) {
+            let session = TypingSession(), document = Document()
+            session.englishMode = true
+            session.vocabulary = KeyboardVocabulary(englishText: "help\nhello", vietnameseText: "", phrasesText: "")
+            document.text = " y"; document.cursor = 0
+            for key in "hel" { session.press(String(key), in: document) }
+            session.choose("help", in: document)
+            return (session, document)
+        }
+        var (session, document) = picked()
+        session.press(",", in: document); XCTAssertEqual(document.text, "help, y")
+        (session, document) = picked()
+        session.press("⌫", in: document); session.press("p", in: document); session.press("s", in: document)
+        XCTAssertEqual(document.text, "helps y")
+        (session, document) = picked()
+        document.cursor = 0; session.refreshCandidates(in: document)
+        document.cursor = 4; session.refreshCandidates(in: document)
+        session.press("s", in: document); XCTAssertEqual(document.text, "helps y")
+        // Dời tới chỗ khác cũng kết thúc bằng cùng chữ: vẫn là gõ tiếp vào từ ở đó
+        (session, document) = picked()
+        document.text += " xhelp"; document.cursor = document.text.count; session.refreshCandidates(in: document)
+        session.press("s", in: document); XCTAssertEqual(document.text, "help y xhelps")
     }
     func testShortcutDoesNotFireOverASelection() {
         let (session,document) = configured()

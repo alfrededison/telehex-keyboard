@@ -22,6 +22,13 @@ object Spacing {
     /** Gõ [typed] ngay sau khoảng trắng tự thêm thì xoá khoảng trắng đó. */
     fun removesAutoSpace(typed: String): Boolean = typed.length == 1 && typed[0] in NO_SPACE_BEFORE
 
+    /**
+     * Gợi ý vừa chọn không kèm khoảng trắng ([spaceAfterPick] sai: "hel| world" → "help| world") mà gõ tiếp [typed] ngay sau
+     * nó thì thêm khoảng trắng trước, để chữ mới không dính vào từ vừa chọn. Dấu câu đứng sát và khoảng trắng thì không.
+     */
+    fun spaceBeforeTyping(typed: String): Boolean =
+        typed.isNotEmpty() && !typed[0].isWhitespace() && typed[0] !in NO_SPACE_BEFORE
+
     /** Từ gõ vuốt EN chèn sau [previous] (ký tự trước con trỏ) cần khoảng trắng đằng trước không ("hello,|" → "hello, world"). */
     fun spaceBeforeGlide(previous: Char?): Boolean = previous != null && !previous.isWhitespace() && previous !in OPENERS
 

@@ -34,6 +34,9 @@ final class TypingSession {
     private var expectedContext: String?
     private var documentID: UUID?
     private var automaticSpace: DocumentAnchor?
+    /// Chỗ vừa chèn một gợi ý không kèm khoảng trắng vì sau con trỏ đã có khoảng trắng hay dấu câu: chữ gõ tiếp ngay sau nó được
+    /// tách ra ("hel| world" chọn "help" rồi gõ "me" → "help me world"). Như Android.
+    private var unspacedPick: DocumentAnchor?
     private var candidateAnchor: DocumentAnchor?
     private enum Target { case composition, next, cursor(String, String), glide, contact }
     private var target = Target.composition
@@ -109,6 +112,8 @@ final class TypingSession {
     }
     func refreshCandidates(in document: TextDocument) {
         synchronize(with: document)
+        // Con trỏ rời khỏi gợi ý vừa chọn: quay lại sau đó là để sửa từ ấy, đừng tách
+        if unspacedPick != nil, !followsUnspacedPick(in: document) { unspacedPick = nil }
         if case .glide = target, candidateAnchor?.matches(document) == true { return }
         candidateAnchor = DocumentAnchor(document)
         // Số điện thoại hay email đã nhớ khớp với chữ đang gõ: chiếm cả thanh, như Android
@@ -168,7 +173,7 @@ final class TypingSession {
     }
     func reset() {
         engine.reset(); composing = ""; expectedContext = nil; documentID = nil
-        automaticSpace = nil; candidateAnchor = nil; latestSuggestions = []; target = .composition; resumedWord = nil; nextEmoji = []
+        automaticSpace = nil; unspacedPick = nil; candidateAnchor = nil; latestSuggestions = []; target = .composition; resumedWord = nil; nextEmoji = []
     }
     func synchronize(with document: TextDocument) {
         if !composing.isEmpty && (document.documentID != documentID || document.beforeInput != expectedContext || document.selection?.isEmpty == false) { reset() }
@@ -194,6 +199,10 @@ final class TypingSession {
         }
         let removeSpace = Spacing.shared.removesAutoSpace(typed: key) && automaticSpace?.matches(document) == true
         automaticSpace = nil
+        if composing.isEmpty, key != "⌫", Spacing.shared.spaceBeforeTyping(typed: key), followsUnspacedPick(in: document) {
+            change(old: "", new: " ", in: document, typing: true)
+        }
+        unspacedPick = nil
         if key == "⌫" {
             if composing.isEmpty {
                 let old = document.selection.flatMap { $0.isEmpty ? nil : $0 } ?? document.beforeInput?.last.map(String.init) ?? ""
@@ -230,6 +239,10 @@ final class TypingSession {
             change(old: removeSpace ? " " : "", new: key, in: document, typing: true)
         }
     }
+    /// Con trỏ vẫn đứng ngay sau gợi ý vừa chèn không kèm khoảng trắng.
+    private func followsUnspacedPick(in document: TextDocument) -> Bool {
+        document.selection?.isEmpty != false && unspacedPick?.matches(document) == true
+    }
     /// Con trỏ ngay sau một từ đã chốt (vừa xoá dấu cách, hoặc chạm vào cuối từ): nạp lại từ đó làm âm tiết
     /// đang soạn để phím kế tiếp gõ tiếp vào nó như Android: "hiêu␣" ⌫ s → hiếu, chạm sau "ban" rồi gõ s → bán.
     private func resumeWord(in document: TextDocument) {
@@ -246,7 +259,7 @@ final class TypingSession {
         guard candidates.contains(candidate), candidateAnchor?.matches(document) == true else { refreshCandidates(in: document); return }
         let before = document.beforeInput ?? ""
         let value = replacement ?? candidate
-        var addedSpace = false
+        var addedSpace = false, continuesPick = false
         // Quy tắc chung với Android: thêm khoảng trắng trừ khi sau đó đã có khoảng trắng hay dấu câu đứng sát
         func insertion(before trailing: String?) -> String {
             addedSpace = Spacing.shared.pickAddsSpace(textAfterCursor: trailing)
@@ -255,8 +268,10 @@ final class TypingSession {
         switch target {
         case .contact:
             guard let typed = contactSuggestions(in: document).first(where: { $0.text == candidate })?.typed, before.hasSuffix(typed) else { reset(); return }
-            // Trong câu thì thêm khoảng trắng như mọi gợi ý; ô chỉ chứa số/email thì không
-            change(old: typed, new: contactField == .text ? insertion(before: document.afterInput) : value, in: document)
+            // Trong câu thì thêm khoảng trắng như mọi gợi ý; ô chỉ chứa số/email thì không,
+            // và gõ tiếp là sửa chính nó
+            continuesPick = contactField != .text
+            change(old: typed, new: continuesPick ? value : insertion(before: document.afterInput), in: document)
             if remembersContacts { contacts?.picked(text: candidate, nowMs: Self.now()); onContactsChanged?() }
         case .glide where englishMode:
             // EN không soạn âm tiết và không học: chèn thẳng sau chữ đang có, cách khỏi chữ hay dấu câu ngay trước
@@ -266,10 +281,12 @@ final class TypingSession {
         case .composition, .glide:
             guard composing.isEmpty || before.hasSuffix(composing) else { reset(); return }
             let context = String(before.dropLast(composing.count))
-            change(old: composing, new: insertion(before: document.afterInput), in: document)
+            // Gõ vuốt ngay sau gợi ý chưa có khoảng trắng: tách ra như gõ phím
+            let lead = composing.isEmpty && followsUnspacedPick(in: document) ? " " : ""
+            change(old: composing, new: lead + insertion(before: document.afterInput), in: document)
             learn(value, before: context)
         case .next where nextEmoji.contains(candidate):
-            change(old: "", new: value, in: document)
+            change(old: "", new: value, in: document); continuesPick = true
         case .next:
             change(old: "", new: insertion(before: document.afterInput), in: document); learn(value, before: before)
         case let .cursor(head, tail):
@@ -277,7 +294,9 @@ final class TypingSession {
             // Như Android: sửa một từ đã gõ tại con trỏ không học từ đó
             change(old: head + tail, new: insertion(before: document.afterInput), in: document)
         }
-        reset(); automaticSpace = addedSpace ? DocumentAnchor(document) : nil; refreshCandidates(in: document)
+        reset()
+        if addedSpace { automaticSpace = DocumentAnchor(document) } else if !continuesPick { unspacedPick = DocumentAnchor(document) }
+        refreshCandidates(in: document)
     }
     /// Ô cho phép gõ vuốt: không phải email, URL, ô số; đã nạp từ điển. Như Android, gõ vuốt tiếng Việt chạy cả khi tắt gợi ý
     /// (từ gõ vuốt vẫn hiện để chọn); EN thì cần gợi ý.
